@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Girişi — İlk Haber</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      padding: 24px;
+    }
+    .admin-kart {
+      background: rgba(255,255,255,0.05);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 24px;
+      padding: 48px 40px;
+      width: 100%;
+      max-width: 400px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    }
+    .admin-logo {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+    .admin-logo .icon {
+      font-size: 48px;
+      display: block;
+      margin-bottom: 12px;
+    }
+    .admin-logo h1 {
+      color: white;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 1px;
+    }
+    .admin-logo span { color: #cc0000; }
+    .admin-logo p {
+      color: rgba(255,255,255,0.5);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .form-grup { margin-bottom: 20px; }
+    .form-grup label {
+      display: block;
+      color: rgba(255,255,255,0.7);
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .form-grup input {
+      width: 100%;
+      padding: 14px 16px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 12px;
+      color: white;
+      font-size: 15px;
+      outline: none;
+      transition: all 0.2s;
+    }
+    .form-grup input:focus {
+      border-color: #cc0000;
+      background: rgba(255,255,255,0.12);
+      box-shadow: 0 0 0 3px rgba(204,0,0,0.2);
+    }
+    .form-grup input::placeholder { color: rgba(255,255,255,0.3); }
+    .giris-btn {
+      width: 100%;
+      padding: 15px;
+      background: linear-gradient(135deg, #cc0000, #e63946);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: all 0.2s;
+      letter-spacing: 0.5px;
+    }
+    .giris-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(204,0,0,0.4);
+    }
+    .hata-mesaj {
+      background: rgba(204,0,0,0.2);
+      border: 1px solid rgba(204,0,0,0.4);
+      color: #ff6b6b;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      text-align: center;
+      margin-bottom: 16px;
+      display: none;
+    }
+    .alt-link {
+      text-align: center;
+      margin-top: 24px;
+    }
+    .alt-link a {
+      color: rgba(255,255,255,0.4);
+      font-size: 13px;
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+    .alt-link a:hover { color: white; }
+  </style>
+</head>
+<body>
+  <div class="admin-kart">
+    <div class="admin-logo">
+      <span class="icon" aria-hidden="true">📰</span>
+      <h1>İLK<span>HABER</span></h1>
+      <p>Yönetim Paneli</p>
+    </div>
+
+    <div class="hata-mesaj" id="hata">E-posta veya şifre hatalı!</div>
+
+    <div class="form-grup">
+      <label for="email">E-posta</label>
+      <input type="email" id="email" autocomplete="username" placeholder="admin@ornektir.com" />
+    </div>
+    <div class="form-grup">
+      <label for="sifre">Şifre</label>
+      <input type="password" id="sifre" autocomplete="current-password" placeholder="••••••••"
+        onkeydown="if(event.key==='Enter') girisYap()" />
+    </div>
+
+    <button type="button" class="giris-btn" onclick="girisYap()">Giriş Yap</button>
+
+    <div class="alt-link">
+      <a href="../index.html">← Siteye Dön</a>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      /* Panel ile aynı kural: 5502/file → API 3000; sayfa 3000’deyse aynı origin */
+      var API_ORIGIN = (function () {
+        if (window.location.protocol === 'file:') return 'http://localhost:3000';
+        if (String(window.location.port) === '3000') return window.location.origin;
+        return 'http://localhost:3000';
+      })();
+
+      function pickAuth(data) {
+        if (!data || typeof data !== 'object') return { token: null, user: null };
+        var inner =
+          data.data && typeof data.data === 'object' ? data.data : data;
+        var tok = inner.token || data.token || null;
+        var user =
+          inner.user ||
+          data.user ||
+          (data.data && data.data.user) ||
+          null;
+        return { token: tok, user: user };
+      }
+
+      window.girisYap = async function girisYap() {
+        var email = document.getElementById('email').value.trim();
+        var sifre = document.getElementById('sifre').value;
+        var hata = document.getElementById('hata');
+        hata.style.display = 'none';
+
+        if (!email || !sifre) {
+          hata.textContent = 'E-posta ve şifre gerekli!';
+          hata.style.display = 'block';
+          return;
+        }
+
+        try {
+          var res = await fetch(API_ORIGIN + '/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: email, password: sifre })
+          });
+          var data = await res.json().catch(function () {
+            return {};
+          });
+
+          if (!res.ok) {
+            hata.textContent =
+              data.message ||
+              data.hata ||
+              'Giriş başarısız (HTTP ' + res.status + ')';
+            hata.style.display = 'block';
+            return;
+          }
+
+          var picked = pickAuth(data);
+          var tok = picked.token;
+          var user = picked.user;
+
+          if (!tok || typeof tok !== 'string') {
+            hata.textContent = 'Sunucu yanıtında token yok.';
+            hata.style.display = 'block';
+            return;
+          }
+
+          if (!user || typeof user !== 'object') {
+            hata.textContent = 'Sunucu yanıtında kullanıcı bilgisi eksik.';
+            hata.style.display = 'block';
+            return;
+          }
+
+          var role = String(user.role || '');
+          if (!['admin', 'editor'].includes(role)) {
+            hata.textContent =
+              'Bu hesap admin veya editör değil (rol: ' + (role || '—') + ').';
+            hata.style.display = 'block';
+            return;
+          }
+
+          localStorage.setItem('haberAuthToken', tok);
+          localStorage.setItem('haberAuthUser', JSON.stringify(user));
+          window.location.href = '/admin/dashboard.html';
+        } catch (e) {
+          hata.textContent =
+            'Sunucuya bağlanılamadı (' +
+            (e && e.message ? e.message : '?') +
+            ')';
+          hata.style.display = 'block';
+        }
+      };
+    })();
+  </script>
+</body>
+</html>

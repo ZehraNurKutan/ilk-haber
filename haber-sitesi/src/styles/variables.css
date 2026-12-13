@@ -1,0 +1,14 @@
+:root {
+  --ilk-red: #cc0000;
+  --ilk-red-dark: #a00000;
+  --ilk-red-light: #ff1a1a;
+  --ilk-white: #ffffff;
+  --ilk-bg: #f5f5f5;
+  --ilk-text: #1a1a1a;
+  --ilk-muted: #666;
+  --ilk-border: #e5e5e5;
+  --ilk-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  --ilk-radius: 8px;
+  --ilk-max: 1200px;
+  --font-sans: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}

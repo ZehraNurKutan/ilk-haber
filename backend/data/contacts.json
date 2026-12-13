@@ -1,0 +1,46 @@
+[
+  {
+    "id": "90596f71-8b6f-4122-906f-a1643d0955a4",
+    "name": "Test Kisi",
+    "email": "test@example.com",
+    "message": "Merhaba backend",
+    "createdAt": "2026-04-29T09:49:23.425Z"
+  },
+  {
+    "id": "3a174026-96dc-4796-a578-ef712306ab18",
+    "name": "MySQL Test",
+    "email": "mysqltest@example.com",
+    "message": "Merhaba MySQL",
+    "createdAt": "2026-04-29T09:51:39.615Z"
+  },
+  {
+    "name": "Smoke Test",
+    "email": "smoke@example.com",
+    "message": "Merhaba",
+    "createdAt": "2026-04-29T14:24:45.480Z"
+  },
+  {
+    "name": "UI Test",
+    "email": "ui@example.com",
+    "message": "Hi",
+    "createdAt": "2026-04-29T14:33:08.161Z"
+  },
+  {
+    "name": "Zehra Nur Kutan",
+    "email": "nurkutan34@gmail.com",
+    "message": "wduıjoskdj",
+    "createdAt": "2026-04-29T14:35:18.180Z"
+  },
+  {
+    "name": "Contact Test",
+    "email": "contact@example.com",
+    "message": "Merhaba",
+    "createdAt": "2026-04-29T14:59:13.627Z"
+  },
+  {
+    "name": "zehra kutan",
+    "email": "nurkutan34@gmail.com",
+    "message": "gjddddddddddddd",
+    "createdAt": "2026-05-01T13:34:26.725Z"
+  }
+]

@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+  --brand-red: #e30613;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-inter);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial,
+    "Apple Color Emoji", "Segoe UI Emoji";
+}
+
+@layer utilities {
+  .text-brand-red {
+    color: var(--brand-red);
+  }
+  .bg-brand-red {
+    background-color: var(--brand-red);
+  }
+  .ring-brand-red\/30 {
+    --tw-ring-color: color-mix(in oklab, var(--brand-red) 30%, transparent);
+  }
+
+  .marquee {
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .marquee__inner {
+    display: inline-flex;
+    width: max-content;
+    animation: marquee 55s linear infinite;
+  }
+  .marquee:hover .marquee__inner {
+    animation-play-state: paused;
+  }
+
+  @keyframes marquee {
+    0% {
+      transform: translateX(100%);
+    }
+    100% {
+      transform: translateX(-100%);
+    }
+  }
+
+  @keyframes secbar {
+    0% {
+      left: -56px;
+    }
+    100% {
+      left: 100%;
+    }
+  }
+
+  @keyframes bar-anim {
+    100% {
+      left: 100%;
+    }
+  }
+}
