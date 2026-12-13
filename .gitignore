@@ -1,0 +1,21 @@
+# Ortam ve gizli bilgiler — asla commit edilmemeli
+.env
+.env.local
+.env.*.local
+**/.env
+!**/.env.example
+
+node_modules/
+*.log
+.DS_Store
+
+# Yerel veritabanlari
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+/backend/saha
+# Backend yerel veritabanı
+/saha 
+.vscode/
+Cursor.lnk

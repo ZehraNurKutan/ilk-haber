@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>İlk Haber | Son dakika haberler</title>
+  <link rel="stylesheet" href="css/ahaber.css">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="css/tobi.css">
+</head>
+<body>
+  <div id="api-error-banner" hidden style="padding:10px 16px;text-align:center;font-size:14px;font-family:system-ui,sans-serif;"></div>
+  <div id="new-news-strip" class="ah-new-news-strip" hidden role="status">
+    <span class="ah-new-news-text">🔴 Yeni haberler var</span>
+    <button type="button" class="ah-new-news-refresh" id="new-news-refresh">Yenile</button>
+  </div>
+  <!-- Üst kırmızı şerit: logo + menü -->
+  <header class="ah-header">
+    <div class="ah-header-inner">
+      <a href="#" class="ah-logo ah-logo--ilkhaber" id="main-logo" aria-label="İlk Haber ana sayfa">
+        <span class="ah-logo-a">İlk</span>
+        <span class="ah-logo-rest">Haber</span>
+      </a>
+
+      <nav class="ah-main-nav nav-menu" id="main-nav" aria-label="Ana menü"></nav>
+
+      <div class="ah-header-end">
+        <div class="ah-header-tools">
+          <span class="ah-gold-pill" id="header-gold-pill" aria-live="polite"></span>
+          <span class="ah-weather-pill" aria-hidden="true">
+            <span class="ah-w-icon">☁</span>
+            <span>22°C</span>
+          </span>
+          <button type="button" class="ah-icon-btn ah-search-open" id="search-trigger" aria-label="Ara">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          </button>
+        </div>
+        <button type="button" class="ah-menu-toggle hamburger" id="hamburger" aria-label="Kategoriler" aria-expanded="false" onclick="menuToggle()">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="ah-search-panel" id="search-panel" hidden>
+      <div class="ah-search-panel-inner">
+        <label class="ah-search-field">
+          <input type="search" id="pill-search-input" placeholder="Haberlerde ara…" autocomplete="off">
+        </label>
+        <button type="button" class="ah-icon-btn" id="search-close" aria-label="Kapat">✕</button>
+      </div>
+      <div class="search-dd" id="search-dropdown"></div>
+    </div>
+  </header>
+
+  <!-- Son dakika bandı -->
+  <div class="ah-ticker">
+    <div class="ah-ticker-inner">
+      <span class="ah-ticker-dot" aria-hidden="true"></span>
+      <span class="ah-ticker-label">SON DAKİKA</span>
+      <div class="ah-ticker-track">
+        <div class="ah-ticker-marquee" id="ticker-marquee" aria-live="off"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Finans + sağ widget -->
+  <div class="ah-strip">
+    <div class="ah-strip-inner">
+      <div class="ah-market-row" id="market-strip"></div>
+      <div class="ah-strip-widgets">
+        <div class="ah-widget ah-widget-weather">
+          <span class="ah-widget-icon" aria-hidden="true">⛅</span>
+          <div>
+            <div class="ah-widget-k">ANKARA</div>
+            <div class="ah-widget-v">22°C</div>
+            <div class="ah-widget-s">Parçalı bulutlu</div>
+          </div>
+        </div>
+        <div class="ah-widget ah-widget-prayer">
+          <span class="ah-widget-icon" aria-hidden="true">🕌</span>
+          <div>
+            <div class="ah-widget-k">Sıradaki vakit · Akşam</div>
+            <div class="ah-widget-v ah-widget-count"><span id="countdown">00:00:00</span></div>
+            <div class="ah-widget-s">Yerel örnek</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <main class="ah-main">
+    <div class="ah-container">
+      <div class="ah-hero" id="hero-zone">
+        <div class="ah-hero-slider">
+          <div class="ah-slider-shell">
+            <div class="slider-root" id="hero-slider"></div>
+            <div class="hero-nav ah-slider-arrows">
+              <button type="button" onclick="prevSlide()" aria-label="Önceki">‹</button>
+              <button type="button" onclick="nextSlide()" aria-label="Sonraki">›</button>
+            </div>
+            <div class="hero-dots ah-slider-dots" id="hero-dots"></div>
+          </div>
+        </div>
+        <aside class="ah-hero-rail" id="hero-rail" aria-label="Manşet yan haberler"></aside>
+      </div>
+
+      <div class="ah-mid-wrap" id="mid-grid-wrap">
+        <div class="ah-mid-grid" id="mid-grid"></div>
+      </div>
+
+      <div id="category-sections"></div>
+    </div>
+  </main>
+
+  <section class="ah-authors" id="authors-section" data-category="yazarlar">
+    <div class="ah-container">
+      <div class="ah-authors-head">
+        <h2 class="ah-sec-title">Yazarlar</h2>
+        <span class="ah-bars-anim" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span class="ah-authors-line"></span>
+        <div class="ah-authors-arrows">
+          <button type="button" onclick="scrollAuthors(-280)" aria-label="Önceki">‹</button>
+          <button type="button" onclick="scrollAuthors(280)" aria-label="Sonraki">›</button>
+        </div>
+      </div>
+      <div class="ah-authors-scroll" id="authors-scroller"></div>
+    </div>
+  </section>
+
+  <footer class="ah-footer">
+    <div class="ah-container">
+      <div class="ah-footer-follow">
+        <span>Bizi takip edin</span>
+        <div class="ah-socials">
+          <a href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><svg viewBox="0 0 320 512"><path fill="currentColor" d="M279.14 288l14.22-92.66h-88.91v-60.13c0-25.35 12.42-50.06 52.24-50.06h40.42V6.26S260.43 0 225.36 0c-73.22 0-121.08 44.38-121.08 124.72v70.62H22.89V288h81.39v224h100.17V288z"/></svg></a>
+          <a href="https://x.com/" target="_blank" rel="noopener noreferrer" aria-label="X / Twitter"><svg viewBox="0 0 512 512"><path fill="currentColor" d="M389.2 48h70.6L305.6 224.2 487 464H345L233.7 318.6 106.5 464H35.8L200.7 275.5 26.8 48H172.4L272.9 180.9 389.2 48zM364.4 421.8h39.1L151.1 88h-42L364.4 421.8z"/></svg></a>
+          <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><svg viewBox="0 0 448 512"><path fill="currentColor" d="M224.1 141c-63.6 0-114.9 51.3-114.9 114.9s51.3 114.9 114.9 114.9S339 319.5 339 255.9 287.7 141 224.1 141zm0 189.6c-41.1 0-74.7-33.5-74.7-74.7s33.5-74.7 74.7-74.7 74.7 33.5 74.7 74.7-33.6 74.7-74.7 74.7zm146.4-194.3c0 14.9-12 26.8-26.8 26.8-14.9 0-26.8-12-26.8-26.8s12-26.8 26.8-26.8 26.8 12.2 26.8 26.8zm76.1 27.2c-1.7-35.9-9.9-67.7-36.2-93.9-26.2-26.2-58-34.4-93.9-36.2-37-2.1-147.9-2.1-184.9 0-35.8 1.7-67.6 9.9-93.9 36.1s-34.4 58-36.2 93.9c-2.1 37-2.1 147.9 0 184.9 1.7 35.9 9.9 67.7 36.2 93.9s58 34.4 93.9 36.2c37 2.1 147.9 2.1 184.9 0 35.9-1.7 67.7-9.9 93.9-36.2 26.2-26.2 34.4-58 36.2-93.9 2.1-37 2.1-147.8 0-184.8zM398.8 388c-7.8 19.6-22.9 34.7-42.6 42.6-29.5 11.7-99.5 9-132.1 9s-102.7 2.6-132.1-9c-19.6-7.8-34.7-22.9-42.6-42.6-11.7-29.5-9-99.5-9-132.1s-2.6-102.7 9-132.1c7.8-19.6 22.9-34.7 42.6-42.6 29.5-11.7 99.5-9 132.1-9s102.7-2.6 132.1 9c19.6 7.8 34.7 22.9 42.6 42.6 11.7 29.5 9 99.5 9 132.1s2.7 102.7-9 132.1z"/></svg></a>
+          <a href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer" aria-label="YouTube"><svg viewBox="0 0 576 512"><path fill="currentColor" d="M549.655 124.083c-6.281-23.65-24.787-42.276-48.284-48.597C458.781 64 288 64 288 64S117.22 64 74.629 75.486c-23.497 6.322-42.003 24.947-48.284 48.597-11.412 42.867-11.412 132.305-11.412 132.305s0 89.438 11.412 132.305c6.281 23.65 24.787 41.5 48.284 47.821C117.22 448 288 448 288 448s170.78 0 213.371-11.486c23.497-6.321 42.003-24.171 48.284-47.821 11.412-42.867 11.412-132.305 11.412-132.305s0-89.438-11.412-132.305zm-317.51 213.508V175.185l142.739 81.205-142.739 81.201z"/></svg></a>
+          <a href="https://flipboard.com/" target="_blank" rel="noopener noreferrer" aria-label="Flipboard"><svg viewBox="0 0 448 512"><path fill="currentColor" d="M0 32v448h448V32H0zm358.4 179.2h-89.6v89.6h-89.6v89.6H89.6V121.6h268.8v89.6z"/></svg></a>
+          <a href="https://feeds.bbci.co.uk/news/rss.xml" target="_blank" rel="noopener noreferrer" aria-label="RSS (örnek akış)"><svg viewBox="0 0 448 512"><path fill="currentColor" d="M0 64v79.9c128 0 232.1 104.1 232.1 232.1H312C312 194.6 137.4 64 0 64zm0 144v80c79.7 0 144 64.3 144 144h80c0-123.7-100.3-224-224-224zm64 192c0 35.3 28.7 64 64 64s64-28.7 64-64-28.7-64-64-64-64 28.7-64 64z"/></svg></a>
+        </div>
+      </div>
+      <div class="ah-store-badges">
+        <a href="https://apps.apple.com/tr/app/" target="_blank" rel="noopener noreferrer">App Store</a>
+        <a href="https://play.google.com/store" target="_blank" rel="noopener noreferrer">Google Play</a>
+        <a href="https://appgallery.huawei.com/" target="_blank" rel="noopener noreferrer">App Gallery</a>
+      </div>
+
+      <div class="ah-footer-cols">
+        <div class="ah-footer-col">
+          <h4>Video</h4>
+          <a href="#">Gündem videoları</a>
+          <a href="#">Spor</a>
+          <a href="#">Ekonomi</a>
+          <a href="#">Dünya</a>
+        </div>
+        <div class="ah-footer-col">
+          <h4>Programlar</h4>
+          <a href="#">Sabah Ajansı</a>
+          <a href="#">Gece Ajansı</a>
+          <a href="#">Arka Plan</a>
+          <a href="#">Belgesel</a>
+        </div>
+        <div class="ah-footer-col">
+          <h4>Galeri</h4>
+          <a href="#">En yeniler</a>
+          <a href="#">Gündem</a>
+          <a href="#">Spor</a>
+        </div>
+        <div class="ah-footer-col">
+          <h4>Kurumsal</h4>
+          <a href="hakkimizda.html">Hakkımızda</a>
+          <a href="iletisim.html">İletişim / Künye</a>
+          <a href="#">Gizlilik</a>
+          <a href="#">Yayın ilkeleri</a>
+        </div>
+        <div class="ah-footer-col" id="footer-categories-wrap">
+          <h4>Kategoriler</h4>
+          <div id="footer-categories-links"></div>
+        </div>
+      </div>
+      <div class="ah-footer-copy">
+        © <span id="footer-year"></span> İlk Haber — Haber içerikleri <strong>http://localhost:3000/api</strong> üzerinden yüklenir.
+      </div>
+    </div>
+  </footer>
+
+  <!-- TOBİ WIDGET -->
+  <div id="tobi-widget">
+    <button type="button" id="tobi-toggle" onclick="tobiToggle()" aria-expanded="false" aria-controls="tobi-box" aria-label="Tobi — İlk Haber asistanı">
+      <span class="tobi-fab-graphic" aria-hidden="true">
+        <svg class="tobi-robot-icon" viewBox="0 0 48 48" width="30" height="30" xmlns="http://www.w3.org/2000/svg" focusable="false"><rect x="12" y="14" width="24" height="20" rx="5" fill="#fff"/><rect x="6" y="19" width="6" height="11" rx="2" fill="#fff"/><rect x="36" y="19" width="6" height="11" rx="2" fill="#fff"/><circle cx="18.5" cy="25" r="2.6" fill="#7f1d1d"/><circle cx="29.5" cy="25" r="2.6" fill="#7f1d1d"/><path d="M16.5 32.5h15" stroke="#7f1d1d" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 3.5" fill="none"/></svg>
+      </span>
+      <span id="tobi-badge" style="display:none" aria-hidden="true">1</span>
+    </button>
+
+    <div id="tobi-box" style="display:none" role="dialog" aria-label="Tobi sohbet">
+      <div id="tobi-header">
+        <div id="tobi-header-left">
+          <div id="tobi-pp" aria-hidden="true">
+            <svg class="tobi-header-graphic tobi-robot-icon" viewBox="0 0 48 48" width="26" height="26" xmlns="http://www.w3.org/2000/svg" focusable="false" aria-hidden="true"><rect x="12" y="14" width="24" height="20" rx="5" fill="#fff"/><rect x="6" y="19" width="6" height="11" rx="2" fill="#fff"/><rect x="36" y="19" width="6" height="11" rx="2" fill="#fff"/><circle cx="18.5" cy="25" r="2.6" fill="#7f1d1d"/><circle cx="29.5" cy="25" r="2.6" fill="#7f1d1d"/><path d="M16.5 32.5h15" stroke="#7f1d1d" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 3.5" fill="none"/></svg>
+          </div>
+          <div>
+            <div id="tobi-name">Tobi</div>
+            <div id="tobi-status">● İlk Haber · Çevrimiçi</div>
+          </div>
+        </div>
+        <button type="button" onclick="tobiToggle()" id="tobi-kapat" aria-label="Kapat">✕</button>
+      </div>
+
+      <div id="tobi-mesajlar">
+        <div class="tobi-msg tobi-bot">
+          Merhaba! Ben Tobi 👋 İlk Haber için buradayım; gündemi ve yayınladığımız başlıkları sorabilirsin.
+        </div>
+      </div>
+
+      <div id="tobi-input-alan">
+        <input id="tobi-input" type="text" placeholder="Bir şey sor..." autocomplete="off"
+          onkeydown="if(event.key==='Enter'){event.preventDefault();tobiGonder();}" />
+        <button type="button" onclick="tobiGonder()" id="tobi-gonder" aria-label="Gönder">➤</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.getElementById('footer-year').textContent = new Date().getFullYear();
+  </script>
+  <script src="js/api.js"></script>
+  <script src="js/tobi.js"></script>
+  <script src="js/ai-chat.js"></script>
+  <script src="js/home.js"></script>
+</body>
+</html>

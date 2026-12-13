@@ -1,0 +1,10 @@
+[
+  {
+    "id": "b101ca0a-7303-4aa8-a6ae-14e1e2664f07",
+    "name": "Auth User",
+    "email": "authuser@example.com",
+    "passwordHash": "$2b$10$aTqYqzN9S5TpF/ZR8UiiQeWxDjWc0/390l5ep72hHSpQHHhluynfm",
+    "role": "user",
+    "createdAt": "2026-04-29T14:58:14.284Z"
+  }
+]

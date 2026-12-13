@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Haberler — Admin</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta1/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+  <nav class="navbar navbar-dark bg-dark">
+    <div class="container-fluid d-flex flex-wrap gap-2">
+      <span class="navbar-brand mb-0 h1">Admin</span>
+      <div class="ms-auto d-flex gap-2">
+        <a href="../index.html" class="btn btn-outline-light btn-sm">Site</a>
+        <button type="button" class="btn btn-outline-light btn-sm" onclick="adminLogout()">Çıkış</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container-fluid">
+    <div class="row">
+      <aside class="col-md-3 col-lg-2 bg-white border-end min-vh-100 p-3">
+        <div class="list-group">
+          <a class="list-group-item list-group-item-action" href="./index.html">Dashboard</a>
+          <a class="list-group-item list-group-item-action active" href="./haberler.html">Haberler</a>
+          <a class="list-group-item list-group-item-action" href="./haber-ekle.html">Haber Ekle</a>
+          <a class="list-group-item list-group-item-action" href="./kategoriler.html">Kategoriler</a>
+          <a class="list-group-item list-group-item-action" href="./yorumlar.html">Yorumlar</a>
+          <a class="list-group-item list-group-item-action" href="./ayarlar.html">Ayarlar</a>
+        </div>
+      </aside>
+
+      <main class="col-md-9 col-lg-10 p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+          <h1 class="h4 mb-0">Haberler</h1>
+          <a href="./haber-ekle.html" class="btn btn-primary">Yeni haber</a>
+        </div>
+        <div class="table-responsive bg-white shadow-sm rounded">
+          <table class="table table-striped mb-0">
+            <thead>
+              <tr>
+                <th>Başlık</th>
+                <th>Kategori</th>
+                <th>Yayın</th>
+                <th>Gör.</th>
+                <th>Durum</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="news-table-body"></tbody>
+          </table>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/ai-chat.js"></script>
+  <script src="js/admin-common.js"></script>
+  <script src="js/auth-guard.js"></script>
+  <script>
+    var tok = adminGetToken();
+
+    async function loadNews() {
+      var tbody = document.getElementById('news-table-body');
+      tbody.innerHTML = '<tr><td colspan="6">Yükleniyor…</td></tr>';
+      try {
+        var data = await newsApi.newsAdminAll({ limit: 200 }, tok);
+        var items = data.items || [];
+        tbody.innerHTML = '';
+        if (!items.length) {
+          tbody.innerHTML = '<tr><td colspan="6">Haber yok.</td></tr>';
+          return;
+        }
+        items.forEach(function (item) {
+          var tr = document.createElement('tr');
+          tr.innerHTML =
+            '<td>' + esc(item.title) + '</td>' +
+            '<td>' + esc(item.category_name || item.category_slug || '—') + '</td>' +
+            '<td>' + esc(String(item.published_at || item.created_at || '—')) + '</td>' +
+            '<td>' + (item.views != null ? item.views : 0) + '</td>' +
+            '<td>' + esc(String(item.status || '—')) + '</td>' +
+            '<td class="text-end">' +
+              '<a class="btn btn-sm btn-outline-primary" href="./haber-ekle.html?id=' +
+              encodeURIComponent(item.id) + '">Düzenle</a> ' +
+              '<button type="button" class="btn btn-sm btn-outline-danger" data-del="' +
+              encodeURIComponent(item.id) + '">Sil</button>' +
+            '</td>';
+          tbody.appendChild(tr);
+        });
+      } catch (e) {
+        tbody.innerHTML = '<tr><td colspan="6">Liste alınamadı (token / API).</td></tr>';
+      }
+    }
+
+    function esc(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    document.addEventListener('click', async function (e) {
+      var id = e.target.getAttribute && e.target.getAttribute('data-del');
+      if (!id) return;
+      if (!confirm('Bu haberi kalıcı olarak silmek istiyor musunuz?')) return;
+      try {
+        await newsApi.deleteNewsById(id, tok);
+        loadNews();
+      } catch (_err) {
+        alert('Silinemedi.');
+      }
+    });
+
+    loadNews();
+  </script>
+</body>
+</html>

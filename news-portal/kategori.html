@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kategori Haberleri — İlk Haber</title>
+  <link rel="stylesheet" href="css/ahaber.css">
+  <style>
+    .kategori-page-header {
+      background: var(--ah-primary, #cc0000);
+      color: #fff;
+      padding: 12px 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    }
+    .kategori-page-header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .kategori-page-header a {
+      color: #fff;
+      font-weight: 700;
+    }
+    .kategori-page-header a:hover { opacity: 0.9; }
+
+    .kategori-baslik {
+      font-size: 28px;
+      font-weight: 800;
+      color: #cc0000;
+      border-bottom: 3px solid #cc0000;
+      padding-bottom: 10px;
+      margin: 30px 0 20px;
+      text-transform: uppercase;
+    }
+    .haber-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 20px;
+      padding: 20px 0;
+    }
+    a.haber-kart {
+      display: block;
+      background: white;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+      transition: transform 0.2s;
+      cursor: pointer;
+      color: inherit;
+      text-decoration: none;
+    }
+    a.haber-kart:hover { transform: translateY(-4px); }
+    .haber-kart img {
+      width: 100%;
+      height: 180px;
+      object-fit: cover;
+      display: block;
+    }
+    .haber-kart-icerik { padding: 14px; }
+    .haber-kart-baslik {
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.4;
+      color: #1f2937;
+      margin-bottom: 8px;
+    }
+    .haber-kart-meta {
+      font-size: 12px;
+      color: #9ca3af;
+    }
+    .yukle-btn {
+      display: block;
+      margin: 30px auto;
+      padding: 12px 40px;
+      background: linear-gradient(135deg, #cc0000, #e63946);
+      color: white;
+      border: none;
+      border-radius: 30px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(204,0,0,0.25);
+    }
+    .yukle-btn:hover { filter: brightness(1.05); }
+    .yukle-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .kategori-hata {
+      padding: 24px;
+      text-align: center;
+      color: #6b7280;
+    }
+  </style>
+</head>
+<body>
+  <header class="kategori-page-header">
+    <div class="kategori-page-header-inner">
+      <a href="index.html">← Ana sayfa · İlk Haber</a>
+    </div>
+  </header>
+
+  <div class="container" style="max-width:1200px;margin:0 auto;padding:0 20px 40px">
+    <div id="kategori-baslik" class="kategori-baslik">Yükleniyor…</div>
+    <div id="haber-grid" class="haber-grid"></div>
+    <p id="kategori-bos" class="kategori-hata" hidden>Bu kategoride gösterilecek haber bulunamadı.</p>
+    <button type="button" class="yukle-btn" id="yukle-btn">Daha Fazla Yükle</button>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script>
+    (function () {
+      var API_ORIGIN =
+        (window.newsApi && window.newsApi.API_ORIGIN) ||
+        'http://localhost:3000';
+
+      var sayfa = 1;
+      var limit = 20;
+      var params = new URLSearchParams(window.location.search);
+      var kategori = (
+        params.get('kategori') ||
+        params.get('slug') ||
+        'Gündem'
+      ).trim();
+      var yukleniyor = false;
+
+      var bos = document.getElementById('kategori-bos');
+
+      document.getElementById('kategori-baslik').textContent = kategori;
+      document.title = kategori + ' Haberleri — İlk Haber';
+
+      async function haberleriYukle() {
+        if (yukleniyor) return;
+        yukleniyor = true;
+
+        var btn = document.querySelector('.yukle-btn');
+        btn.textContent = 'Yükleniyor...';
+        btn.disabled = true;
+        bos.hidden = true;
+
+        try {
+          var res = await fetch(
+            API_ORIGIN +
+              '/api/haberler?kategori=' +
+              encodeURIComponent(kategori) +
+              '&sayfa=' +
+              sayfa +
+              '&limit=' +
+              limit
+          );
+          var haberler = await res.json();
+
+          if (!res.ok) {
+            throw new Error(
+              (haberler && haberler.message) ||
+                'İstek başarısız: ' + res.status
+            );
+          }
+
+          if (!Array.isArray(haberler)) {
+            haberler = [];
+          }
+
+          var grid = document.getElementById('haber-grid');
+
+          if (haberler.length === 0 && sayfa === 1) {
+            bos.textContent =
+              'Bu kategoride gösterilecek haber bulunamadı.';
+            bos.hidden = false;
+          }
+
+          if (haberler.length === 0) {
+            btn.textContent = 'Başka haber yok';
+            btn.disabled = true;
+            return;
+          }
+
+          haberler.forEach(function (h) {
+            var href =
+              h.id != null
+                ? 'haber-detay.html?id=' + encodeURIComponent(String(h.id))
+                : h.slug
+                  ? 'detay.html?slug=' + encodeURIComponent(String(h.slug))
+                  : '#';
+            if (href === '#') {
+              console.log('[kategori kart] URL yok:', h);
+            }
+
+            var kart = document.createElement('a');
+            kart.className = 'haber-kart news-card-link';
+            kart.href = href;
+            kart.target = '_self';
+            var imgEl = document.createElement('img');
+            imgEl.src = h.gorsel_url || '';
+            imgEl.alt = h.baslik || '';
+            imgEl.loading = 'lazy';
+            imgEl.onerror = function () {
+              imgEl.onerror = null;
+              imgEl.src =
+                (window.newsApi && window.newsApi.PLACEHOLDER_IMAGE) ||
+                'placeholder.jpg';
+            };
+            if (!imgEl.src || !String(imgEl.src).trim()) {
+              imgEl.src =
+                (window.newsApi && window.newsApi.PLACEHOLDER_IMAGE) ||
+                'placeholder.jpg';
+            }
+            var ice = document.createElement('div');
+            ice.className = 'haber-kart-icerik';
+            var baslikDiv = document.createElement('div');
+            baslikDiv.className = 'haber-kart-baslik';
+            baslikDiv.textContent = h.baslik || '';
+            var metaDiv = document.createElement('div');
+            metaDiv.className = 'haber-kart-meta';
+            metaDiv.textContent =
+              (h.kaynak || '') +
+              ' · ' +
+              (h.tarih
+                ? new Date(h.tarih).toLocaleDateString('tr-TR')
+                : '—');
+            ice.appendChild(baslikDiv);
+            ice.appendChild(metaDiv);
+            kart.appendChild(imgEl);
+            kart.appendChild(ice);
+            grid.appendChild(kart);
+          });
+
+          sayfa++;
+          btn.textContent = 'Daha Fazla Yükle';
+          btn.disabled = false;
+        } catch (err) {
+          btn.textContent = 'Hata oluştu, tekrar dene';
+          btn.disabled = false;
+          bos.textContent =
+            (err && err.message) || 'Haberler yüklenemedi.';
+          bos.hidden = false;
+          console.error(err);
+        } finally {
+          yukleniyor = false;
+        }
+      }
+
+      document.querySelector('.yukle-btn').onclick = haberleriYukle;
+      haberleriYukle();
+    })();
+  </script>
+</body>
+</html>
