@@ -39,8 +39,9 @@ router.post('/tobi', async (req, res) => {
         : '\nŞu an veritabanında listelenecek haber başlığı yok; genel bilgine göre kısa yanıt ver.\n';
 
     const completion = await groq.chat.completions.create({
-      model: 'llama-3.3-70b-versatile',
-      max_tokens: 400,
+      model: process.env.GROQ_OZET_MODEL || 'openai/gpt-oss-120b',
+      max_tokens: 800,
+      reasoning_effort: 'low',
       messages: [
         {
           role: 'system',

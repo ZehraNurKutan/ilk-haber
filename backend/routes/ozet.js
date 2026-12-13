@@ -4,7 +4,7 @@ const Groq = require('groq-sdk');
 const router = express.Router();
 
 const MODEL_ID =
-  process.env.GROQ_OZET_MODEL || 'llama-3.3-70b-versatile';
+  process.env.GROQ_OZET_MODEL || 'openai/gpt-oss-120b';
 
 function stripHtml(s) {
   return String(s || '')
@@ -48,8 +48,9 @@ router.post('/ozet', async (req, res) => {
     const groq = new Groq({ apiKey });
     const completion = await groq.chat.completions.create({
       model: MODEL_ID,
-      max_tokens: 400,
+      max_tokens: 800,
       temperature: 0.4,
+      reasoning_effort: 'low',
       messages: [
         {
           role: 'system',
