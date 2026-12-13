@@ -1,0 +1,42 @@
+{
+  "name": "haber-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Haber sitesi REST API — Express + SQLite",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "nodemon index.js",
+    "seed": "node seed.js",
+    "fetch-news": "node fetchNews.js",
+    "fetch-all-news": "node fetchAllNews.js",
+    "gorselGuncelle": "node gorselGuncelle.js",
+    "rss:reset": "node rssYenile.js",
+    "temizle:google-kapak": "node temizleGoogleKapak.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.39.0",
+    "axios": "^1.16.0",
+    "bcryptjs": "^2.4.3",
+    "cheerio": "^1.2.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "groq-sdk": "^1.1.2",
+    "helmet": "^7.2.0",
+    "jsonwebtoken": "^9.0.2",
+    "morgan": "^1.10.0",
+    "multer": "^1.4.5-lts.1",
+    "node-cron": "^4.2.1",
+    "rss-parser": "^3.13.0",
+    "slugify": "^1.6.6",
+    "sqlite3": "^5.1.7"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.9"
+  }
+}

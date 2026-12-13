@@ -1,0 +1,1540 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Yönetim Paneli — İlk Haber</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..800;1,9..40,600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg0: #0a0b10;
+      --bg1: #12131c;
+      --bg2: #1a1c28;
+      --line: rgba(255,255,255,.08);
+      --text: #e8e9ef;
+      --muted: #8b90a1;
+      --accent: #e11d48;
+      --accent2: #f97316;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --sidebar-w: 260px;
+      --radius: 14px;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { font-size: 15px; }
+    body {
+      font-family: 'DM Sans', system-ui, sans-serif;
+      background: var(--bg0);
+      color: var(--text);
+      display: flex;
+      min-height: 100vh;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(900px 500px at 85% -10%, rgba(225,29,72,.18), transparent 55%),
+        radial-gradient(600px 400px at 10% 30%, rgba(249,115,22,.06), transparent 50%);
+      z-index: 0;
+    }
+
+    #sidebar {
+      width: var(--sidebar-w);
+      background: rgba(18,19,28,.94);
+      backdrop-filter: blur(12px);
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      height: 100vh;
+      z-index: 100;
+    }
+    .sidebar-logo {
+      padding: 1.5rem 1.35rem;
+      border-bottom: 1px solid var(--line);
+    }
+    .sidebar-logo h2 {
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+    .sidebar-logo span {
+      background: linear-gradient(120deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .sidebar-logo p {
+      font-size: .72rem;
+      color: var(--muted);
+      margin-top: .25rem;
+      text-transform: uppercase;
+      letter-spacing: .12em;
+    }
+    .sidebar-menu { padding: 1rem 0; flex: 1; overflow-y: auto; }
+    .menu-grup-baslik {
+      font-size: .62rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .14em;
+      padding: .5rem 1.25rem;
+      margin-top: .35rem;
+    }
+    .menu-item {
+      display: flex;
+      align-items: center;
+      gap: .65rem;
+      padding: .65rem 1.25rem;
+      cursor: pointer;
+      transition: background .15s, color .15s, border-color .15s;
+      color: #a1a7b8;
+      font-size: .9rem;
+      font-weight: 600;
+      border-left: 3px solid transparent;
+      text-decoration: none;
+    }
+    .menu-item:hover { background: rgba(255,255,255,.04); color: #fff; }
+    .menu-item.aktif {
+      background: rgba(225,29,72,.08);
+      color: #fda4af;
+      border-left-color: var(--accent);
+    }
+    .menu-item svg { flex-shrink: 0; opacity: .85; }
+    .sidebar-alt {
+      padding: 1rem 1.25rem;
+      border-top: 1px solid var(--line);
+    }
+    .cikis-btn {
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: .88rem;
+      font-weight: 600;
+      padding: .6rem .75rem;
+      border-radius: 10px;
+      transition: background .2s, color .2s;
+      border: none;
+      background: transparent;
+      width: 100%;
+      font-family: inherit;
+    }
+    .cikis-btn:hover { background: rgba(225,29,72,.12); color: #fda4af; }
+
+    #main {
+      margin-left: var(--sidebar-w);
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      z-index: 1;
+      min-width: 0;
+    }
+    #topbar {
+      background: rgba(18,19,28,.75);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+      padding: 1rem 1.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    #topbar h1 {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .topbar-sag { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+    .topbar-user {
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+      color: var(--muted);
+      font-size: .82rem;
+    }
+    .topbar-user strong { color: var(--text); font-weight: 700; }
+    .site-btn {
+      background: linear-gradient(135deg, var(--accent), #be123c);
+      color: #fff;
+      border: none;
+      padding: .45rem .95rem;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: .82rem;
+      font-weight: 700;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: .35rem;
+      box-shadow: 0 8px 24px rgba(225,29,72,.22);
+      transition: transform .15s, box-shadow .15s;
+    }
+    .site-btn:hover { transform: translateY(-1px); box-shadow: 0 12px 28px rgba(225,29,72,.28); color: #fff; }
+    .admin-pp {
+      width: 36px;
+      height: 36px;
+      background: linear-gradient(135deg, var(--bg2), #2d3748);
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .85rem;
+      font-weight: 800;
+      color: var(--accent2);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    #icerik { padding: 1.75rem; flex: 1; max-width: 1400px; width: 100%; margin: 0 auto; }
+    .sayfa { display: none; }
+    .sayfa.aktif { display: block; animation: fadeIn .22s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+    .toast-bar {
+      display: none;
+      padding: .75rem 1rem;
+      border-radius: var(--radius);
+      margin-bottom: 1rem;
+      font-size: .88rem;
+      font-weight: 600;
+    }
+    .toast-bar.err {
+      display: block;
+      background: rgba(239,68,68,.12);
+      border: 1px solid rgba(239,68,68,.35);
+      color: #fecaca;
+    }
+    .toast-bar.ok {
+      display: block;
+      background: rgba(34,197,94,.1);
+      border: 1px solid rgba(34,197,94,.35);
+      color: #bbf7d0;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.75rem;
+    }
+    .stat-kart {
+      background: var(--bg1);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 1.15rem 1.25rem;
+      transition: transform .18s, border-color .18s;
+    }
+    .stat-kart:hover { transform: translateY(-2px); border-color: rgba(225,29,72,.25); }
+    .stat-ust {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: .6rem;
+    }
+    .stat-label { font-size: .78rem; color: var(--muted); font-weight: 600; }
+    .stat-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      background: rgba(255,255,255,.04);
+    }
+    .stat-deger {
+      font-size: 1.75rem;
+      font-weight: 800;
+      font-family: 'JetBrains Mono', monospace;
+      letter-spacing: -0.02em;
+    }
+    .stat-alt { font-size: .72rem; color: var(--muted); margin-top: .35rem; font-weight: 600; }
+    .stat-alt.ok { color: var(--ok); }
+
+    .tablo-kart {
+      background: var(--bg1);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .tablo-header {
+      padding: 1.1rem 1.35rem;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .tablo-header h3 { font-size: 1rem; font-weight: 800; }
+    .arama-input {
+      background: var(--bg0);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: .5rem .85rem;
+      color: var(--text);
+      font-size: .85rem;
+      outline: none;
+      min-width: 180px;
+      font-family: inherit;
+    }
+    .arama-input:focus { border-color: rgba(225,29,72,.5); }
+    table { width: 100%; border-collapse: collapse; }
+    th {
+      background: var(--bg0);
+      padding: .65rem 1.1rem;
+      text-align: left;
+      font-size: .65rem;
+      font-weight: 800;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+    }
+    td {
+      padding: .75rem 1.1rem;
+      border-bottom: 1px solid rgba(255,255,255,.04);
+      font-size: .86rem;
+      color: #c8cbd6;
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255,255,255,.02); }
+    .kategori-etiket {
+      background: rgba(225,29,72,.14);
+      color: #fda4af;
+      padding: .2rem .55rem;
+      border-radius: 999px;
+      font-size: .72rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .durum-etiket {
+      font-size: .68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      padding: .15rem .45rem;
+      border-radius: 6px;
+    }
+    .durum-published { background: rgba(34,197,94,.15); color: #86efac; }
+    .durum-draft { background: rgba(245,158,11,.15); color: #fde68a; }
+    .durum-archived { background: rgba(148,163,184,.15); color: #cbd5e1; }
+    .aksiyon-btn {
+      background: rgba(255,255,255,.04);
+      border: 1px solid var(--line);
+      color: #a1a7b8;
+      padding: .35rem .55rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: .75rem;
+      font-weight: 600;
+      margin-right: .25rem;
+      font-family: inherit;
+      transition: border-color .15s, color .15s;
+    }
+    .aksiyon-btn:hover:not(:disabled) { border-color: rgba(225,29,72,.45); color: #fda4af; }
+    .aksiyon-btn:disabled { opacity: .4; cursor: not-allowed; }
+    .sil-btn:hover:not(:disabled) { border-color: rgba(239,68,68,.5); color: #fecaca; }
+    .yukleniyor { text-align: center; padding: 2.5rem; color: var(--muted); }
+
+    /* Yorumlar moderasyon (portal yorumları) */
+    #sayfa-yorumlar .filtre-btn {
+      background: var(--bg0);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      padding: 6px 14px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+      transition: border-color 0.2s, color 0.2s;
+    }
+    #sayfa-yorumlar .filtre-btn:hover {
+      border-color: var(--accent);
+      color: #fda4af;
+    }
+    #sayfa-yorumlar .filtre-btn.aktif-filtre {
+      background: rgba(225, 29, 72, 0.12);
+      border-color: var(--accent);
+      color: #fda4af;
+    }
+    #sayfa-yorumlar .yorum-durum-tag {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+    #sayfa-yorumlar .yorum-durum-tag.durum-bekliyor {
+      background: rgba(234, 179, 8, 0.15);
+      color: #eab308;
+    }
+    #sayfa-yorumlar .yorum-durum-tag.durum-onaylandi {
+      background: rgba(16, 185, 129, 0.15);
+      color: #10b981;
+    }
+    #sayfa-yorumlar .yorum-durum-tag.durum-reddedildi {
+      background: rgba(239, 68, 68, 0.15);
+      color: #ef4444;
+    }
+    #sayfa-yorumlar .yorum-filtre-bar {
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .form-kart {
+      background: var(--bg1);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 1.75rem;
+      max-width: 720px;
+    }
+    .form-grup { margin-bottom: 1.15rem; }
+    .form-grup label {
+      display: block;
+      font-size: .68rem;
+      font-weight: 800;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      margin-bottom: .45rem;
+    }
+    .form-input, .form-select, .form-textarea {
+      width: 100%;
+      background: var(--bg0);
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: .65rem .9rem;
+      color: var(--text);
+      font-size: .9rem;
+      outline: none;
+      transition: border .2s;
+      font-family: inherit;
+    }
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+      border-color: rgba(225,29,72,.45);
+    }
+    .form-textarea { min-height: 140px; resize: vertical; }
+    .form-select option { background: var(--bg1); }
+    .kaydet-btn {
+      background: linear-gradient(135deg, var(--accent), #be123c);
+      color: #fff;
+      border: none;
+      padding: .75rem 1.6rem;
+      border-radius: 11px;
+      font-size: .92rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform .15s, box-shadow .15s;
+      font-family: inherit;
+      box-shadow: 0 10px 28px rgba(225,29,72,.25);
+    }
+    .kaydet-btn:hover { transform: translateY(-2px); }
+    .kaydet-btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+    .basari-msg {
+      background: rgba(34,197,94,.1);
+      border: 1px solid rgba(34,197,94,.35);
+      color: #bbf7d0;
+      padding: .75rem 1rem;
+      border-radius: 11px;
+      margin-bottom: 1rem;
+      display: none;
+      font-weight: 600;
+      font-size: .88rem;
+    }
+    .hint {
+      font-size: .8rem;
+      color: var(--muted);
+      margin-top: .75rem;
+      line-height: 1.5;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; font-size: .78rem; }
+    .menu-icon-emoji {
+      width: 22px;
+      text-align: center;
+      flex-shrink: 0;
+      font-size: 1rem;
+      line-height: 1;
+    }
+    @media (max-width: 900px) {
+      #sidebar { transform: translateX(-100%); }
+      #main { margin-left: 0; }
+      #sidebar.open { transform: translateX(0); }
+    }
+  </style>
+</head>
+<body>
+  <script src="js/admin-common.js"></script>
+  <script src="js/auth-guard.js"></script>
+
+  <div id="sidebar">
+    <div class="sidebar-logo">
+      <h2>İLK<span>HABER</span></h2>
+      <p>Yönetim paneli</p>
+    </div>
+    <nav class="sidebar-menu" aria-label="Ana menü">
+      <div class="menu-grup-baslik">Genel</div>
+      <div class="menu-item aktif" data-spa="dashboard" role="button" tabindex="0">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        Dashboard
+      </div>
+      <div class="menu-grup-baslik">İçerik</div>
+      <div class="menu-item" data-spa="haberler" role="button" tabindex="0">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6z"/></svg>
+        Haberler
+      </div>
+      <div class="menu-item" data-spa="haberEkle" role="button" tabindex="0">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>
+        Haber Ekle
+      </div>
+      <div class="menu-item" data-spa="kategoriler" role="button" tabindex="0">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        Kategoriler
+      </div>
+      <div class="menu-grup-baslik">Topluluk</div>
+      <div class="menu-item" data-spa="yorumlar" role="button" tabindex="0">
+        <span class="menu-icon-emoji" aria-hidden="true">💬</span>
+        Yorumlar
+      </div>
+      <div class="menu-item" data-spa="kullanicilar" role="button" tabindex="0">
+        <span class="menu-icon-emoji" aria-hidden="true">👥</span>
+        Kullanıcılar
+      </div>
+      <div class="menu-grup-baslik">Sistem</div>
+      <div class="menu-item" data-spa="ayarlar" role="button" tabindex="0">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+        Ayarlar
+      </div>
+    </nav>
+    <div class="sidebar-alt">
+      <button type="button" class="cikis-btn" onclick="adminLogout()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        Çıkış Yap
+      </button>
+    </div>
+  </div>
+
+  <div id="main">
+    <header id="topbar">
+      <h1 id="sayfa-baslik">Dashboard</h1>
+      <div class="topbar-sag">
+        <span class="topbar-user">Oturum: <strong id="topbar-username">—</strong> · <span id="topbar-role" class="mono"></span></span>
+        <a href="../index.html" class="site-btn" target="_blank" rel="noopener">Siteyi aç</a>
+        <div class="admin-pp" id="admin-pp" title="Yönetici">A</div>
+      </div>
+    </header>
+
+    <div id="icerik">
+      <div id="global-toast" class="toast-bar" role="status"></div>
+
+      <section id="sayfa-dashboard" class="sayfa aktif" aria-label="Dashboard">
+        <div class="stat-grid">
+          <div class="stat-kart">
+            <div class="stat-ust">
+              <span class="stat-label">Toplam haber</span>
+              <div class="stat-icon">📰</div>
+            </div>
+            <div class="stat-deger" id="stat-haber">—</div>
+            <div class="stat-alt" id="stat-haber-alt">Tüm durumlar</div>
+          </div>
+          <div class="stat-kart">
+            <div class="stat-ust">
+              <span class="stat-label">Kategoriler</span>
+              <div class="stat-icon">🗂️</div>
+            </div>
+            <div class="stat-deger" id="stat-kategori">—</div>
+            <div class="stat-alt ok">Veritabanından</div>
+          </div>
+          <div class="stat-kart">
+            <div class="stat-ust">
+              <span class="stat-label">Bekleyen yorum</span>
+              <div class="stat-icon">💬</div>
+            </div>
+            <div class="stat-deger" id="stat-yorum">—</div>
+            <div class="stat-alt" id="stat-yorum-alt">—</div>
+          </div>
+          <div class="stat-kart">
+            <div class="stat-ust">
+              <span class="stat-label">API</span>
+              <div class="stat-icon">⚡</div>
+            </div>
+            <div class="stat-deger" id="stat-api" style="font-size: 1rem">—</div>
+            <div class="stat-alt ok" id="stat-api-alt">/health</div>
+          </div>
+        </div>
+
+        <div class="tablo-kart">
+          <div class="tablo-header">
+            <h3>Son haberler</h3>
+          </div>
+          <div style="overflow-x: auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Başlık</th>
+                  <th>Kategori</th>
+                  <th>Durum</th>
+                  <th>Kaynak</th>
+                  <th>Tarih</th>
+                </tr>
+              </thead>
+              <tbody id="son-haberler">
+                <tr><td colspan="5" class="yukleniyor">Yükleniyor…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="sayfa-haberler" class="sayfa" aria-label="Haberler">
+        <div class="tablo-kart">
+          <div class="tablo-header">
+            <h3>Tüm haberler</h3>
+            <input class="arama-input" id="arama"
+              type="search"
+              placeholder="Başlık veya özet ara…"
+              autocomplete="off"
+            />
+          </div>
+          <div style="overflow-x: auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Başlık</th>
+                  <th>Kategori</th>
+                  <th>Durum</th>
+                  <th>Kaynak</th>
+                  <th>Tarih</th>
+                  <th>İşlem</th>
+                </tr>
+              </thead>
+              <tbody id="haber-tablo">
+                <tr><td colspan="6" class="yukleniyor">Yükleniyor…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="sayfa-haberEkle" class="sayfa" aria-label="Haber ekle">
+        <div class="form-kart">
+          <div class="basari-msg" id="basari-msg">Haber kaydedildi.</div>
+          <div class="form-grup">
+            <label for="yeni-baslik">Başlık</label>
+            <input class="form-input" id="yeni-baslik" placeholder="Haber başlığı" />
+          </div>
+          <div class="form-grup">
+            <label for="yeni-icerik">İçerik</label>
+            <textarea class="form-textarea" id="yeni-icerik" placeholder="Haber metni (HTML olabilir)"></textarea>
+          </div>
+          <div class="form-grup">
+            <label for="yeni-gorsel">Kapak görseli (URL)</label>
+            <input class="form-input" id="yeni-gorsel" placeholder="https://… veya boş" />
+          </div>
+          <div class="form-grup">
+            <label for="yeni-kategori">Kategori</label>
+            <select class="form-select" id="yeni-kategori"></select>
+          </div>
+          <div class="form-grup">
+            <label for="yeni-durum">Yayın durumu</label>
+            <select class="form-select" id="yeni-durum">
+              <option value="published">Yayında</option>
+              <option value="draft">Taslak</option>
+            </select>
+          </div>
+          <div class="form-grup">
+            <label for="yeni-kaynak">Kaynak adı</label>
+            <input class="form-input" id="yeni-kaynak" placeholder="İsteğe bağlı" />
+          </div>
+          <div class="form-grup">
+            <label for="yeni-url">Orijinal URL</label>
+            <input class="form-input" id="yeni-url" placeholder="Dış bağlantı (isteğe bağlı)" />
+          </div>
+          <button type="button" class="kaydet-btn" id="btn-haber-kaydet">Haberi kaydet</button>
+        </div>
+      </section>
+
+      <section id="sayfa-yorumlar" class="sayfa" aria-label="Yorumlar">
+        <div class="tablo-kart">
+          <div class="tablo-header">
+            <h3>💬 Yorumlar</h3>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <span id="bekleyen-sayi" style="background:rgba(225,29,72,0.15);color:#fda4af;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:700"></span>
+              <span id="toplam-yorum-sayi" class="hint" style="margin:0;font-size:13px;display:flex;align-items:center;color:var(--muted)"></span>
+            </div>
+          </div>
+          <div class="yorum-filtre-bar">
+            <button type="button" class="filtre-btn aktif-filtre" data-yfiltre="hepsi">Hepsi</button>
+            <button type="button" class="filtre-btn" data-yfiltre="bekliyor">⏳ Bekleyen</button>
+            <button type="button" class="filtre-btn" data-yfiltre="onaylandi">✅ Onaylı</button>
+            <button type="button" class="filtre-btn" data-yfiltre="reddedildi">❌ Reddedildi</button>
+          </div>
+          <div style="overflow-x: auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Yorum</th>
+                  <th>Yazar</th>
+                  <th>Haber</th>
+                  <th>Tarih</th>
+                  <th>Durum</th>
+                  <th>İşlem</th>
+                </tr>
+              </thead>
+              <tbody id="yorum-tablo">
+                <tr><td colspan="6" class="yukleniyor">Yükleniyor…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="sayfa-kullanicilar" class="sayfa" aria-label="Kullanıcılar">
+        <div class="tablo-kart">
+          <div class="tablo-header">
+            <h3>👥 Kullanıcılar</h3>
+            <span id="kullanici-sayi" class="hint" style="margin:0;font-size:.85rem;color:var(--muted)"></span>
+          </div>
+          <div style="overflow-x: auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Ad</th>
+                  <th>E-posta</th>
+                  <th>Rol</th>
+                  <th>Kayıt tarihi</th>
+                  <th>İşlem</th>
+                </tr>
+              </thead>
+              <tbody id="kullanici-tablo">
+                <tr><td colspan="5" class="yukleniyor">Yükleniyor…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="sayfa-kategoriler" class="sayfa" aria-label="Kategoriler">
+        <div class="tablo-kart">
+          <div class="tablo-header"><h3>Kategoriler ve yayında haber sayısı</h3></div>
+          <div style="overflow-x: auto;">
+            <table>
+              <thead>
+                <tr><th>Kategori</th><th>Slug</th><th>Yayındaki haber</th></tr>
+              </thead>
+              <tbody id="kategori-tablo">
+                <tr><td colspan="3" class="yukleniyor">Yükleniyor…</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="hint">Kategori ekleme ve düzenleme için <a href="kategoriler.html" style="color:#fda4af">kategoriler</a> sayfasını kullanın (admin).</p>
+        </div>
+      </section>
+
+      <section id="sayfa-ayarlar" class="sayfa" aria-label="Ayarlar">
+        <div class="form-kart">
+          <div class="form-grup">
+            <label for="tanila-cikti">Haber kaynağı tanısı</label>
+            <p class="hint">Sunucuda haber çekmek için backend klasöründe <span class="mono">npm run fetch-all-news</span> veya <span class="mono">npm run fetch-news</span> çalıştırılır; API yalnızca veriyi sunar.</p>
+            <button type="button" class="kaydet-btn" id="btn-canli-test" style="margin-top:.5rem">API &amp; veritabanını kontrol et</button>
+          </div>
+          <pre id="tanila-cikti" class="mono hint" style="background:var(--bg0);padding:1rem;border-radius:10px;border:1px solid var(--line);white-space:pre-wrap;max-height:240px;overflow:auto;margin-top:.75rem"></pre>
+          <div class="form-grup" style="margin-top:1.25rem">
+            <label>Hızlı bağlantılar</label>
+            <p class="hint">
+              <a href="haberler.html" style="color:#fda4af">Eski haberler listesi</a> ·
+              <a href="haber-ekle.html" style="color:#fda4af">Eski haber formu</a> ·
+              <a href="ayarlar.html" style="color:#fda4af">JWT / çıkış (ayarlar)</a>
+            </p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+(function () {
+  'use strict';
+
+  /** Panel 3000 portunda açıksa aynı origin; Live Server (5502) vb. için varsayılan API. */
+  var API_ORIGIN = (function () {
+    if (window.location.protocol === 'file:') return 'http://localhost:3000';
+    if (String(window.location.port) === '3000') return window.location.origin;
+    return 'http://localhost:3000';
+  })();
+  var API = API_ORIGIN.replace(/\/$/, '') + '/api';
+
+  function syncLegacyToken() {
+    try {
+      var t = localStorage.getItem('haberAuthToken');
+      if (!t) {
+        var leg = localStorage.getItem('adminToken');
+        if (leg) {
+          localStorage.setItem('haberAuthToken', leg);
+          localStorage.removeItem('adminToken');
+        }
+      }
+    } catch (_e) {}
+  }
+  syncLegacyToken();
+
+  function getToken() {
+    try {
+      return localStorage.getItem('haberAuthToken') || '';
+    } catch (_e) {
+      return '';
+    }
+  }
+
+  function currentUser() {
+    try {
+      return JSON.parse(localStorage.getItem('haberAuthUser') || 'null') || {};
+    } catch (_e) {
+      return {};
+    }
+  }
+
+  var IS_ADMIN = String(currentUser().role || '') === 'admin';
+  var IS_EDIT = ['admin', 'editor'].includes(String(currentUser().role || ''));
+
+  function authHeaders(json) {
+    var h = { Authorization: 'Bearer ' + getToken().trim() };
+    if (json) h['Content-Type'] = 'application/json';
+    return h;
+  }
+
+  function escapeHtml(s) {
+    if (s == null || s === '') return '';
+    return String(s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function durumCell(st) {
+    var c = String(st || 'draft');
+    var cls = 'durum-draft';
+    if (c === 'published') cls = 'durum-published';
+    else if (c === 'archived') cls = 'durum-archived';
+    return '<span class="durum-etiket ' + cls + '">' + escapeHtml(c) + '</span>';
+  }
+
+  function formatDate(iso) {
+    if (!iso) return '—';
+    try {
+      return new Date(iso).toLocaleString('tr-TR', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    } catch (_e) {
+      return '—';
+    }
+  }
+
+  function showToast(msg, ok) {
+    var el = document.getElementById('global-toast');
+    if (!el) return;
+    el.className = 'toast-bar ' + (ok ? 'ok' : 'err');
+    el.textContent = msg;
+    el.style.display = 'block';
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(function () {
+      el.style.display = 'none';
+      el.className = 'toast-bar';
+    }, 5000);
+  }
+
+  async function unwrap(res) {
+    var j = await res.json().catch(function () { return {}; });
+    if (!res.ok) {
+      var msg = j.message || (j.error && j.error.message) || ('HTTP ' + res.status);
+      throw new Error(msg);
+    }
+    if (Object.prototype.hasOwnProperty.call(j, 'success') && j.data !== undefined) {
+      return j.data;
+    }
+    return j;
+  }
+
+  function openNewsRow(item) {
+    var ext = item.original_url && String(item.original_url).trim();
+    if (ext) {
+      window.open(ext, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    var slug = item.slug || '';
+    if (slug) window.open('../detay.html?slug=' + encodeURIComponent(slug), '_blank', 'noopener,noreferrer');
+  }
+
+  function rowHtml(item, withActions) {
+    var title = escapeHtml(item.title || '');
+    var cat = escapeHtml(item.category_name || '—');
+    var src = escapeHtml(item.source_name || item.author_username || '—');
+    var dt = formatDate(item.published_at || item.created_at);
+    var tr =
+      '<tr data-id="' + String(item.id | 0) + '">' +
+      '<td style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' + title + '">' + title + '</td>' +
+      '<td><span class="kategori-etiket">' + cat + '</span></td>' +
+      '<td>' + durumCell(item.status) + '</td>' +
+      '<td style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + src + '</td>' +
+      '<td class="mono" style="font-size:.78rem">' + escapeHtml(dt) + '</td>';
+    if (withActions) {
+      tr += '<td>' +
+        '<button type="button" class="aksiyon-btn js-gor">Görüntüle</button>' +
+        '<button type="button" class="aksiyon-btn sil-btn js-sil"' +
+        (IS_ADMIN ? '' : ' disabled title="Sadece admin silebilir"') +
+        '>Sil</button></td>';
+    }
+    tr += '</tr>';
+    return tr;
+  }
+
+  function bindTableActions(tbody, withDelete) {
+    tbody.addEventListener('click', function (e) {
+      var btn = e.target.closest('button');
+      if (!btn || !tbody.contains(btn)) return;
+      var tr = btn.closest('tr');
+      var id = tr && tr.getAttribute('data-id');
+      if (btn.classList.contains('js-gor')) {
+        var found = (window.__lastNewsItems || []).filter(function (x) { return String(x.id) === String(id); })[0];
+        if (found) openNewsRow(found);
+        return;
+      }
+      if (withDelete && btn.classList.contains('js-sil') && IS_ADMIN) {
+        if (!confirm('Bu haberi silinsin mi?')) return;
+        fetch(API + '/news/' + encodeURIComponent(id), {
+          method: 'DELETE',
+          headers: authHeaders(false)
+        })
+          .then(function (r) { return unwrap(r); })
+          .then(function () {
+            tr.remove();
+            showToast('Haber silindi.', true);
+            dashboardYukle();
+          })
+          .catch(function (err) { showToast(err.message || String(err), false); });
+      }
+    });
+  }
+
+  var searchTimer;
+  async function fetchNewsBundle(params) {
+    var qs = params || '';
+    var r = await fetch(API + '/news/admin/all?' + qs, { headers: authHeaders(false) });
+    return unwrap(r);
+  }
+
+  async function dashboardYukle() {
+    try {
+      document.getElementById('stat-yorum-alt').textContent = IS_ADMIN ? 'Tam sayım' : 'Yalnızca admin özeti';
+
+      var catR = await fetch(API + '/categories');
+      var cats = await unwrap(catR);
+      document.getElementById('stat-kategori').textContent = String(Array.isArray(cats) ? cats.length : '—');
+
+      var hRes = await fetch(API_ORIGIN + '/health').catch(function () { return null; });
+      var healthOk = hRes && hRes.ok;
+      document.getElementById('stat-api').textContent = healthOk ? 'Çevrimiçi' : 'Kapalı';
+      document.getElementById('stat-api-alt').textContent = API_ORIGIN;
+
+      if (IS_ADMIN) {
+        try {
+          var sr = await fetch(API + '/admin/stats', { headers: authHeaders(false) });
+          if (sr.ok) {
+            var stats = await unwrap(sr);
+            document.getElementById('stat-haber').textContent = String(stats.newsTotal != null ? stats.newsTotal : '—');
+            document.getElementById('stat-yorum').textContent = String(stats.pendingComments != null ? stats.pendingComments : '—');
+            document.getElementById('stat-haber-alt').textContent =
+              'Görüntüleme bugün: ' + (stats.viewsToday != null ? stats.viewsToday : '—');
+          } else throw new Error('stats');
+        } catch (_e) {
+          document.getElementById('stat-yorum').textContent = '—';
+        }
+      } else {
+        document.getElementById('stat-yorum').textContent = '—';
+        document.getElementById('stat-haber-alt').textContent = 'Özet için admin rolü gerekir';
+      }
+
+      var bundle = await fetchNewsBundle('limit=12&page=1');
+      var items = bundle.items || [];
+      window.__lastNewsItems = items;
+      if (!IS_ADMIN || document.getElementById('stat-haber').textContent === '—') {
+        document.getElementById('stat-haber').textContent = String(bundle.total != null ? bundle.total : items.length);
+      }
+
+      var tbody = document.getElementById('son-haberler');
+      if (!items.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="yukleniyor">Kayıt yok</td></tr>';
+      } else {
+        tbody.innerHTML = items.map(function (h) { return rowHtml(h, false); }).join('');
+      }
+    } catch (e) {
+      showToast((e && e.message) || String(e), false);
+      document.getElementById('son-haberler').innerHTML =
+        '<tr><td colspan="5" class="yukleniyor">Veri yüklenemedi</td></tr>';
+    }
+  }
+
+  var tumHaberler = [];
+
+  async function haberleriYukle(query) {
+    var q = query != null ? String(query).trim() : '';
+    var qs = 'limit=200&page=1';
+    if (q) qs += '&search=' + encodeURIComponent(q);
+    try {
+      var bundle = await fetchNewsBundle(qs);
+      tumHaberler = bundle.items || [];
+      window.__lastNewsItems = tumHaberler;
+      var tb = document.getElementById('haber-tablo');
+      if (!tumHaberler.length) {
+        tb.innerHTML = '<tr><td colspan="6" class="yukleniyor">Sonuç yok</td></tr>';
+      } else {
+        tb.innerHTML = tumHaberler.map(function (h) { return rowHtml(h, true); }).join('');
+      }
+    } catch (e) {
+      showToast((e && e.message) || String(e), false);
+    }
+  }
+
+  /** Portal üzerinden gelen yorumlar (/api/yorumlar, tablo yorumlar) */
+  var tumYorumlar = [];
+  var yorumAktifFiltre = 'hepsi';
+
+  function yorumNormalizeDurum(y) {
+    var d = String((y && y.durum) || 'bekliyor').toLowerCase();
+    if (d === 'pending') return 'bekliyor';
+    if (d === 'approved' || d === 'onaylandi') return 'onaylandi';
+    if (d === 'rejected' || d === 'reddedildi') return 'reddedildi';
+    if (['bekliyor', 'onaylandi', 'reddedildi'].indexOf(d) >= 0) return d;
+    return 'bekliyor';
+  }
+
+  function bindYorumFiltreBar() {
+    var bar = document.querySelector('#sayfa-yorumlar .yorum-filtre-bar');
+    if (!bar || bindYorumFiltreBar._ok) return;
+    bindYorumFiltreBar._ok = true;
+    bar.addEventListener('click', function (e) {
+      var b = e.target.closest('.filtre-btn');
+      if (!b || !bar.contains(b)) return;
+      var f = b.getAttribute('data-yfiltre');
+      if (!f) return;
+      bar.querySelectorAll('.filtre-btn').forEach(function (x) {
+        x.classList.remove('aktif-filtre');
+      });
+      b.classList.add('aktif-filtre');
+      yorumAktifFiltre = f;
+      if (f === 'hepsi') yorumTabloRender(tumYorumlar.slice());
+      else {
+        yorumTabloRender(
+          tumYorumlar.filter(function (y) {
+            return yorumNormalizeDurum(y) === f;
+          })
+        );
+      }
+    });
+  }
+
+  async function yorumlariYukle() {
+    var tb = document.getElementById('yorum-tablo');
+    var bekEl = document.getElementById('bekleyen-sayi');
+    var topEl = document.getElementById('toplam-yorum-sayi');
+    var bar = document.querySelector('#sayfa-yorumlar .yorum-filtre-bar');
+    if (!tb) return;
+    if (bekEl) bekEl.textContent = '';
+    if (topEl) topEl.textContent = '';
+    tb.innerHTML =
+      '<tr><td colspan="6" class="yukleniyor">Yükleniyor…</td></tr>';
+    try {
+      var r = await fetch(API + '/yorumlar', {
+        headers: authHeaders(false)
+      });
+      tumYorumlar = await unwrap(r);
+      if (!Array.isArray(tumYorumlar)) tumYorumlar = [];
+      var bekleyen = tumYorumlar.filter(function (y) {
+        return yorumNormalizeDurum(y) === 'bekliyor';
+      }).length;
+      if (bekEl)
+        bekEl.textContent =
+          bekleyen > 0 ? bekleyen + ' bekliyor' : '';
+      if (topEl) topEl.textContent = tumYorumlar.length + ' toplam yorum';
+      yorumAktifFiltre = 'hepsi';
+      if (bar) {
+        bar.querySelectorAll('.filtre-btn').forEach(function (x) {
+          x.classList.toggle(
+            'aktif-filtre',
+            x.getAttribute('data-yfiltre') === 'hepsi'
+          );
+        });
+      }
+      yorumTabloRender(tumYorumlar.slice());
+    } catch (e) {
+      tumYorumlar = [];
+      if (bekEl) bekEl.textContent = '';
+      if (topEl) topEl.textContent = '';
+      tb.innerHTML =
+        '<tr><td colspan="6" class="yukleniyor">Yüklenemedi — ' +
+        escapeHtml((e && e.message) || String(e)) +
+        '</td></tr>';
+    }
+  }
+
+  function yorumTabloRender(yorumlar) {
+    var tb = document.getElementById('yorum-tablo');
+    if (!tb) return;
+    if (!Array.isArray(yorumlar)) yorumlar = [];
+    if (yorumlar.length === 0) {
+      tb.innerHTML =
+        '<tr><td colspan="6" class="yukleniyor">Yorum bulunamadı</td></tr>';
+      return;
+    }
+    tb.innerHTML = yorumlar
+      .map(function (y) {
+        var d = yorumNormalizeDurum(y);
+        var yMetin = String((y && y.yorum) || '').trim();
+        var yCell =
+          escapeHtml(yMetin.length > 200 ? yMetin.slice(0, 200) + '…' : yMetin);
+        var adCell =
+          escapeHtml((y && y.ad) || '—') +
+          '<br><span style="color:var(--muted);font-size:11px">' +
+          escapeHtml((y && y.email) || '') +
+          '</span>';
+        var haberCell = escapeHtml(
+          (y && y.haber_baslik) || ((y && y.haber_id) ? 'Haber #' + y.haber_id : '—')
+        );
+        try {
+          var dt = escapeHtml(
+            new Date(y.created_at).toLocaleDateString('tr-TR')
+          );
+        } catch (_e2) {
+          dt = '—';
+        }
+        var tagCls = 'durum-bekliyor';
+        var tagLabel = '⏳ Bekliyor';
+        if (d === 'onaylandi') {
+          tagCls = 'durum-onaylandi';
+          tagLabel = '✅ Onaylı';
+        } else if (d === 'reddedildi') {
+          tagCls = 'durum-reddedildi';
+          tagLabel = '❌ Reddedildi';
+        }
+        var tag =
+          '<span class="yorum-durum-tag ' +
+          tagCls +
+          '">' +
+          tagLabel +
+          '</span>';
+        var islem = '';
+        if (IS_EDIT) {
+          if (d === 'bekliyor') {
+            islem +=
+              '<button type="button" class="aksiyon-btn" onclick="yorumDurum(' +
+              String(y.id) +
+              ',\'onaylandi\')">✅</button>' +
+              '<button type="button" class="aksiyon-btn sil-btn" onclick="yorumDurum(' +
+              String(y.id) +
+              ',\'reddedildi\')">❌</button>';
+          }
+          islem +=
+            '<button type="button" class="aksiyon-btn sil-btn" onclick="yorumSil(' +
+            String(y.id) +
+            ')">🗑</button>';
+        } else {
+          islem = '<span class="hint" style="font-size:.72rem">Yetki yok</span>';
+        }
+        return (
+          '<tr data-yid="' +
+          String(y.id) +
+          '"><td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="' +
+          escapeHtml(yMetin) +
+          '">' +
+          yCell +
+          '</td><td>' +
+          adCell +
+          '</td><td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px">' +
+          haberCell +
+          '</td><td class="mono" style="font-size:12px">' +
+          dt +
+          '</td><td>' +
+          tag +
+          '</td><td>' +
+          islem +
+          '</td></tr>'
+        );
+      })
+      .join('');
+  }
+
+  window.yorumFiltre = function (durum, btn) {
+    var bar = document.querySelector('#sayfa-yorumlar .yorum-filtre-bar');
+    if (btn && bar && bar.contains(btn)) {
+      bar.querySelectorAll('.filtre-btn').forEach(function (x) {
+        x.classList.remove('aktif-filtre');
+      });
+      btn.classList.add('aktif-filtre');
+    }
+    yorumAktifFiltre = durum;
+    if (durum === 'hepsi') yorumTabloRender(tumYorumlar.slice());
+    else {
+      yorumTabloRender(
+        tumYorumlar.filter(function (y) {
+          return yorumNormalizeDurum(y) === durum;
+        })
+      );
+    }
+  };
+
+  window.yorumDurum = async function (id, durum) {
+    if (!IS_EDIT) {
+      showToast('Yetkiniz yok.', false);
+      return;
+    }
+    try {
+      await unwrap(
+        await fetch(
+          API + '/yorumlar/' + encodeURIComponent(id) + '/durum',
+          {
+            method: 'PUT',
+            headers: authHeaders(true),
+            body: JSON.stringify({ durum: durum })
+          }
+        )
+      );
+      showToast('Durum güncellendi.', true);
+      await yorumlariYukle();
+    } catch (err) {
+      showToast((err && err.message) || String(err), false);
+    }
+  };
+
+  window.yorumSil = async function (id) {
+    if (!IS_EDIT) {
+      showToast('Yetkiniz yok.', false);
+      return;
+    }
+    if (!confirm('Bu yorumu silmek istediğinize emin misiniz?')) return;
+    try {
+      await unwrap(
+        await fetch(API + '/yorumlar/' + encodeURIComponent(id), {
+          method: 'DELETE',
+          headers: authHeaders(false)
+        })
+      );
+      showToast('Yorum silindi.', true);
+      dashboardYukle();
+      await yorumlariYukle();
+    } catch (err) {
+      showToast((err && err.message) || String(err), false);
+    }
+  };
+
+  function rolEtiket(rolRaw) {
+    var rol = String(rolRaw || 'user').toLowerCase();
+    var style;
+    var label;
+    if (rol === 'admin') {
+      style = 'background:rgba(204,0,0,0.15);color:#fda4af';
+      label = '👑 Admin';
+    } else if (rol === 'editor') {
+      style = 'background:rgba(249,115,22,0.15);color:#fdba74';
+      label = '✏️ Editör';
+    } else {
+      style = 'background:rgba(99,102,241,0.15);color:#a5b4fc';
+      label = '👤 ' + escapeHtml(rolRaw || 'user');
+    }
+    return (
+      '<span class="kategori-etiket" style="' +
+      style +
+      '">' +
+      label +
+      '</span>'
+    );
+  }
+
+  async function kullanicilariYukle() {
+    var tb = document.getElementById('kullanici-tablo');
+    var sayiEl = document.getElementById('kullanici-sayi');
+    if (!tb) return;
+    if (sayiEl) sayiEl.textContent = '';
+    tb.innerHTML =
+      '<tr><td colspan="5" class="yukleniyor">Yükleniyor…</td></tr>';
+    try {
+      var r = await fetch(API + '/kullanicilar', {
+        headers: authHeaders(false)
+      });
+      var data = await unwrap(r);
+      var list = Array.isArray(data) ? data : [];
+      if (sayiEl) {
+        sayiEl.textContent = list.length + ' kullanıcı';
+      }
+      if (list.length === 0) {
+        tb.innerHTML =
+          '<tr><td colspan="5" class="yukleniyor">Kayıtlı kullanıcı yok</td></tr>';
+        return;
+      }
+      tb.innerHTML = list
+        .map(function (k) {
+          var rol = String(k.rol || k.role || '').toLowerCase();
+          var ad = escapeHtml(k.ad || k.username || '—');
+          var email = escapeHtml(k.email || '—');
+          var tarihRaw = k.created_at || k.kayit_tarihi || null;
+          var tarih = tarihRaw
+            ? escapeHtml(new Date(tarihRaw).toLocaleDateString('tr-TR'))
+            : '—';
+          var silBtn =
+            rol !== 'admin'
+              ? '<button type="button" class="aksiyon-btn sil-btn js-kullanici-sil" data-kid="' +
+                String(k.id) +
+                '">🗑 Sil</button>'
+              : '<span class="hint" style="margin:0;font-size:.72rem">Korumalı</span>';
+          return (
+            '<tr data-user-id="' +
+            String(k.id) +
+            '"><td>' +
+            ad +
+            '</td><td>' +
+            email +
+            '</td><td>' +
+            rolEtiket(k.rol || k.role) +
+            '</td><td class="mono" style="font-size:.82rem">' +
+            tarih +
+            '</td><td>' +
+            silBtn +
+            '</td></tr>'
+          );
+        })
+        .join('');
+    } catch (e) {
+      if (sayiEl) sayiEl.textContent = '';
+      tb.innerHTML =
+        '<tr><td colspan="5" class="yukleniyor">Yüklenemedi: ' +
+        escapeHtml((e && e.message) || String(e)) +
+        '</td></tr>';
+    }
+  }
+
+  async function kullaniciSil(id, btn) {
+    if (!IS_ADMIN) {
+      showToast('Sadece yönetici silebilir.', false);
+      return;
+    }
+    if (!confirm('Bu kullanıcıyı silmek istediğinize emin misiniz?')) return;
+    try {
+      await unwrap(
+        await fetch(API + '/kullanicilar/' + encodeURIComponent(id), {
+          method: 'DELETE',
+          headers: authHeaders(false)
+        })
+      );
+      showToast('Kullanıcı silindi.', true);
+      kullanicilariYukle();
+    } catch (err) {
+      showToast((err && err.message) || String(err), false);
+    }
+  }
+
+  window.kullaniciSil = kullaniciSil;
+
+  function bindKullaniciTablo() {
+    var tb = document.getElementById('kullanici-tablo');
+    if (!tb || bindKullaniciTablo._ok) return;
+    bindKullaniciTablo._ok = true;
+    tb.addEventListener('click', function (e) {
+      var btn = e.target.closest('.js-kullanici-sil');
+      if (!btn || !tb.contains(btn)) return;
+      var id = btn.getAttribute('data-kid');
+      if (id) kullaniciSil(id, btn);
+    });
+  }
+
+  async function kategorileriYukle() {
+    try {
+      var r = await fetch(API + '/categories');
+      var rows = await unwrap(r);
+      var tbody = document.getElementById('kategori-tablo');
+      if (!rows || !rows.length) {
+        tbody.innerHTML = '<tr><td colspan="3" class="yukleniyor">Kategori yok</td></tr>';
+        return;
+      }
+      tbody.innerHTML = rows.map(function (c) {
+        return '<tr><td><span class="kategori-etiket">' + escapeHtml(c.name) + '</span></td>' +
+          '<td class="mono">' + escapeHtml(c.slug || '') + '</td>' +
+          '<td>' + String(c.published_news_count != null ? c.published_news_count : '—') + '</td></tr>';
+      }).join('');
+    } catch (e) {
+      showToast((e && e.message) || String(e), false);
+    }
+  }
+
+  async function doldurKategoriSelect() {
+    var sel = document.getElementById('yeni-kategori');
+    try {
+      var r = await fetch(API + '/categories');
+      var rows = await unwrap(r);
+      sel.innerHTML = (rows || []).map(function (c) {
+        return '<option value="' + String(c.id) + '">' + escapeHtml(c.name) + '</option>';
+      }).join('');
+      if (!sel.innerHTML) sel.innerHTML = '<option value="">— Kategori yok —</option>';
+    } catch (_e) {
+      sel.innerHTML = '<option value="">Yüklenemedi</option>';
+    }
+  }
+
+  async function haberEkleKaydet() {
+    var btn = document.getElementById('btn-haber-kaydet');
+    var titleEl = document.getElementById('yeni-baslik');
+    var contentEl = document.getElementById('yeni-icerik');
+    var title = titleEl.value.trim();
+    var content = contentEl.value.trim();
+    if (!title || !content) {
+      showToast('Başlık ve içerik zorunlu.', false);
+      return;
+    }
+    var catRaw = document.getElementById('yeni-kategori').value;
+    var category_id = catRaw === '' ? null : parseInt(catRaw, 10);
+    btn.disabled = true;
+    try {
+      var body = {
+        title: title,
+        content: content,
+        cover_image: document.getElementById('yeni-gorsel').value.trim() || null,
+        category_id: Number.isNaN(category_id) ? null : category_id,
+        status: document.getElementById('yeni-durum').value,
+        source_name: document.getElementById('yeni-kaynak').value.trim() || undefined,
+        original_url: document.getElementById('yeni-url').value.trim() || undefined
+      };
+      var res = await fetch(API + '/news', {
+        method: 'POST',
+        headers: authHeaders(true),
+        body: JSON.stringify(body)
+      });
+      await unwrap(res);
+      var msg = document.getElementById('basari-msg');
+      msg.style.display = 'block';
+      setTimeout(function () { msg.style.display = 'none'; }, 3500);
+      titleEl.value = '';
+      contentEl.value = '';
+      document.getElementById('yeni-gorsel').value = '';
+      document.getElementById('yeni-kaynak').value = '';
+      document.getElementById('yeni-url').value = '';
+      showToast('Haber oluşturuldu.', true);
+      dashboardYukle();
+    } catch (e) {
+      showToast((e && e.message) || String(e), false);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function sayfaGit(id, el) {
+    document.querySelectorAll('.sayfa').forEach(function (s) {
+      s.classList.remove('aktif');
+    });
+    document.querySelectorAll('.sidebar-menu .menu-item[data-spa]').forEach(function (m) {
+      m.classList.remove('aktif');
+    });
+    var page = document.getElementById('sayfa-' + id);
+    if (page) page.classList.add('aktif');
+    if (el) el.classList.add('aktif');
+    var basliklar = {
+      dashboard: 'Dashboard',
+      haberler: 'Haberler',
+      haberEkle: 'Haber ekle',
+      kategoriler: 'Kategoriler',
+      yorumlar: 'Yorumlar',
+      kullanicilar: 'Kullanıcılar',
+      ayarlar: 'Ayarlar'
+    };
+    document.getElementById('sayfa-baslik').textContent = basliklar[id] || 'Panel';
+
+    if (id === 'haberler') haberleriYukle(document.getElementById('arama').value);
+    if (id === 'kategoriler') kategorileriYukle();
+    if (id === 'dashboard') dashboardYukle();
+    if (id === 'haberEkle') doldurKategoriSelect();
+    if (id === 'yorumlar') {
+      bindYorumFiltreBar();
+      yorumlariYukle();
+    }
+    if (id === 'kullanicilar') kullanicilariYukle();
+  }
+
+  /** Menü için dışardan çağrılabilir */
+  window.sayfaGit = sayfaGit;
+
+  function initUserChrome() {
+    var u = currentUser();
+    var name = u.username || (u.email && u.email.split('@')[0]) || 'Admin';
+    document.getElementById('topbar-username').textContent = name;
+    document.getElementById('topbar-role').textContent = String(u.role || '');
+    var pp = document.getElementById('admin-pp');
+    pp.textContent = (name.charAt(0) || 'A').toUpperCase();
+  }
+
+  document.querySelectorAll('.sidebar-menu .menu-item[data-spa]').forEach(function (el) {
+    function go() {
+      sayfaGit(el.getAttribute('data-spa'), el);
+    }
+    el.addEventListener('click', go);
+    el.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        go();
+      }
+    });
+  });
+
+  document.getElementById('arama').addEventListener('input', function () {
+    clearTimeout(searchTimer);
+    var v = this.value;
+    searchTimer = setTimeout(function () { haberleriYukle(v); }, 320);
+  });
+
+  document.getElementById('btn-haber-kaydet').addEventListener('click', haberEkleKaydet);
+
+  document.getElementById('btn-canli-test').addEventListener('click', async function () {
+    var out = document.getElementById('tanila-cikti');
+    out.textContent = 'İstek gönderiliyor…';
+    try {
+      var r = await fetch(API + '/haberler/canli');
+      var j = await r.json();
+      out.textContent = JSON.stringify(j, null, 2);
+      showToast('Tanı yanıtı alındı.', true);
+    } catch (e) {
+      out.textContent = String(e && e.message ? e.message : e);
+      showToast('İstek başarısız.', false);
+    }
+  });
+
+  bindTableActions(document.getElementById('haber-tablo'), true);
+  bindYorumFiltreBar();
+  bindKullaniciTablo();
+
+  initUserChrome();
+  dashboardYukle();
+  doldurKategoriSelect();
+})();
+  </script>
+</body>
+</html>

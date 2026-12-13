@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/haber/:id", "destination": "/haber-detay.html?id=:id" }
+  ]
+}
