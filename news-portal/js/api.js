@@ -492,7 +492,7 @@
         '<div class="ai-ozet-header">' +
         '<span class="ai-icon">✨</span>' +
         '<span class="ai-baslik">Yapay Zeka Özeti</span>' +
-        '<span class="ai-model">Groq · Llama 3.3</span>' +
+        '<span class="ai-model">Groq · GPT-OSS 120B</span>' +
         '</div>' +
         '<button type="button" class="ai-ozet-kart-close" onclick="aiOzetKapatKart(this)" aria-label="Özeti kapat">×</button>' +
         '</div>' +
