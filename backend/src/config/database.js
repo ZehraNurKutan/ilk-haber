@@ -204,6 +204,26 @@ async function seedDefaults() {
     // eslint-disable-next-line no-console
     console.log('[seed] Örnek kategoriler oluşturuldu (gundem, ekonomi, dunya).');
   }
+
+  const extraCategories = [
+    ['Spor', 'spor', '#1b5e20'],
+    ['Teknoloji', 'teknoloji', '#6a1b9a'],
+    ['Magazin', 'magazin', '#ad1457']
+  ];
+  for (const [name, slug, color] of extraCategories) {
+    const existing = await getBare(
+      'SELECT id FROM categories WHERE slug = ?',
+      slug
+    );
+    if (!existing) {
+      await runBare(
+        `INSERT INTO categories (name, slug, color) VALUES (?, ?, ?)`,
+        name,
+        slug,
+        color
+      );
+    }
+  }
 }
 
 let initPromise;

@@ -1,5 +1,6 @@
 {
+  "cleanUrls": false,
   "rewrites": [
-    { "source": "/haber/:id", "destination": "/haber-detay.html?id=:id" }
+    { "source": "/haber/:id", "destination": "/haber-detay.html" }
   ]
 }

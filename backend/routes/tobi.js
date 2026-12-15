@@ -7,6 +7,25 @@ const groq = new Groq({
   apiKey: process.env.GROQ_API_KEY || ''
 });
 
+function sahaBasliklari(limit) {
+  try {
+    const saha = require('../db');
+    if (!saha || typeof saha.prepare !== 'function') return [];
+    const rows = saha
+      .prepare(
+        `SELECT title FROM news
+         WHERE COALESCE(is_published, 1) = 1
+           AND title IS NOT NULL AND trim(title) != ''
+         ORDER BY datetime(COALESCE(date, published_at, created_at)) DESC
+         LIMIT ?`
+      )
+      .all(limit);
+    return rows.map((r) => r.title).filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
 async function sonHaberBasliklari(limit) {
   try {
     const rows = await db.all(
@@ -15,10 +34,12 @@ async function sonHaberBasliklari(limit) {
        LIMIT ?`,
       limit
     );
-    return (rows || []).map((r) => r.title).filter(Boolean);
+    const titles = (rows || []).map((r) => r.title).filter(Boolean);
+    if (titles.length) return titles;
   } catch {
-    return [];
+    /* portal tablosu boşsa saha.db */
   }
+  return sahaBasliklari(limit);
 }
 
 router.post('/tobi', async (req, res) => {

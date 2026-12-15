@@ -188,7 +188,7 @@
   function normalizeSahaRow(row) {
     if (!row) return null;
     var imageRaw = pickImageRaw(row);
-    var catSlug = inferCategorySlug(row);
+    var catSlug = row.category_slug || inferCategorySlug(row);
     return {
       id: row.id,
       slug: row.slug || 'haber-' + row.id,
@@ -207,9 +207,12 @@
     };
   }
 
-  async function fetchSahaNewsList(limit) {
+  async function fetchSahaNewsList(limit, category) {
     var url =
       api.API_ORIGIN + '/haber?limit=' + encodeURIComponent(String(limit || 120));
+    if (category) {
+      url += '&category=' + encodeURIComponent(String(category));
+    }
     var res = await fetch(url, { headers: { Accept: 'application/json' } });
     var json = await res.json().catch(function () {
       return {};
@@ -377,13 +380,20 @@
       .slice(0, 15);
   }
 
-  async function fetchNewsForCategory(slug) {
+  async function fetchNewsForCategory(slug, limit) {
+    var max = limit || 15;
     try {
-      var data = await api.newsList({ category: slug, limit: 15 });
+      var data = await api.newsList({ category: slug, limit: max });
       var items = (data.items || []).map(normalizeArticle).filter(Boolean);
       if (items.length) return items;
     } catch (e) {
       console.warn('[home] kategori API', slug, e);
+    }
+    try {
+      var sahaItems = await fetchSahaNewsList(max, slug);
+      if (sahaItems.length) return sahaItems;
+    } catch (e2) {
+      console.warn('[home] saha kategori', slug, e2);
     }
     return newsForCategorySlug(slug);
   }
@@ -591,6 +601,7 @@
         c.style.display = '';
       });
     document.getElementById('sondakika-view')?.remove();
+    categoryViewToken++;
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -884,14 +895,21 @@
       '<p class="text-muted px-3">Kategori bölümleri yükleniyor…</p>';
     var html = '';
 
-    for (var ci = 0; ci < categoriesList.length; ci++) {
-      var catObj = categoriesList[ci];
+    var sectionCats = categoriesList.slice();
+    var seenSlug = {};
+    sectionCats.forEach(function (c) {
+      seenSlug[c.slug || slugifyCatName(c.name)] = 1;
+    });
+    if (!seenSlug.spor) sectionCats.push({ name: 'Spor', slug: 'spor' });
+
+    for (var ci = 0; ci < sectionCats.length; ci++) {
+      var catObj = sectionCats[ci];
       var slug =
         typeof catObj.slug === 'string' ? catObj.slug : slugifyCatName(catObj.name);
       var displayName = (catObj.name || slug).toUpperCase();
       // eslint-disable-next-line no-await-in-loop
       var items = await fetchNewsForCategory(slug);
-      if (items.length < 9) continue;
+      if (!items.length) continue;
 
       var a0 = items[0];
       var sub4 = items.slice(1, 5);
@@ -1184,6 +1202,7 @@
           c.style.display = 'none';
         });
       document.getElementById('sondakika-view')?.remove();
+      categoryViewToken++;
 
       if (cat === 'yazarlar') {
         if (authorsSec) {
@@ -1219,16 +1238,83 @@
         catWrap?.insertAdjacentHTML('beforebegin', grid);
         document.getElementById('sondakika-view')?.scrollIntoView({ behavior: 'smooth' });
       } else {
-        var target = catWrap?.querySelector('.section-wrap[data-category="' + cat + '"]');
-        if (target) {
-          target.style.display = 'block';
-          target.scrollIntoView({ behavior: 'smooth' });
-        } else {
-          alert('Bu kategori için bölüm bulunamadı veya yeterli içerik yok.');
-          resetHomeView(nav);
-        }
+        renderCategoryListView(cat, btn.textContent.trim(), catWrap);
       }
     });
+  }
+
+  var categoryViewToken = 0;
+
+  function categoryListHtml(title, list, slug) {
+    var body = list.length
+      ? '<div class="ah-cat-list">' +
+        list
+          .map(function (n) {
+            return (
+              '<article class="ah-cat-row">' +
+              cardLinkOpen(n, 'ah-cat-row-link') +
+              '<div class="ah-cat-row-img">' +
+              newsImgHtml(n.image, { lazy: true }) +
+              '</div>' +
+              '<div class="ah-cat-row-body">' +
+              '<div class="ah-cat-row-title">' +
+              escapeHtml(n.title) +
+              '</div>' +
+              '<div class="ah-cat-row-meta">' +
+              escapeHtml(n.sourceName || '') +
+              (n.sourceName ? ' · ' : '') +
+              escapeHtml(formatNewsDate(n.date)) +
+              '</div>' +
+              '</div>' +
+              cardLinkClose() +
+              aiOzetUiHtml(n) +
+              '</article>'
+            );
+          })
+          .join('') +
+        '</div>'
+      : '<p class="text-muted px-3">Bu kategoride şu an haber yok.</p>';
+
+    return (
+      '<section class="section-wrap" id="sondakika-view" data-view-category="' +
+      escapeAttr(slug) +
+      '" style="margin-top:8px">' +
+      '<header class="sec-head">' +
+      '<h2>' +
+      escapeHtml(title) +
+      '</h2>' +
+      '<span class="ah-bars-anim sec-bars"><i></i><i></i><i></i><i></i></span>' +
+      '<span class="sec-line-grow"></span>' +
+      '<span class="ah-cat-count">' +
+      list.length +
+      ' haber</span>' +
+      '</header>' +
+      body +
+      '</section>'
+    );
+  }
+
+  async function renderCategoryListView(slug, label, catWrap) {
+    var token = ++categoryViewToken;
+    var title = String(label || slug).toLocaleUpperCase('tr-TR');
+    catWrap?.insertAdjacentHTML(
+      'beforebegin',
+      '<section class="section-wrap" id="sondakika-view" style="margin-top:8px">' +
+        '<p class="text-muted px-3">' +
+        escapeHtml(title) +
+        ' haberleri yükleniyor…</p></section>'
+    );
+    document.getElementById('sondakika-view')?.scrollIntoView({ behavior: 'smooth' });
+
+    var list = await fetchNewsForCategory(slug, 30);
+    if (token !== categoryViewToken) return;
+
+    document.getElementById('sondakika-view')?.remove();
+    catWrap?.insertAdjacentHTML('beforebegin', categoryListHtml(title, list, slug));
+    var view = document.getElementById('sondakika-view');
+    if (view && api.ensureNewsLinksNewTab) api.ensureNewsLinksNewTab(view);
+    if (view && api.patchInternalNewsLinks) api.patchInternalNewsLinks(view);
+    view?.scrollIntoView({ behavior: 'smooth' });
   }
 
   window.scrollToCat = function (slugOrName, e) {

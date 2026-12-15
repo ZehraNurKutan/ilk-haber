@@ -16,16 +16,20 @@ const OG_FETCH_MAX = Math.min(
   Math.max(0, parseInt(process.env.RSS_OG_IMAGE_MAX, 10) || 25)
 );
 
-const RSS_URLS = [
-  'https://www.hurriyet.com.tr/rss/anasayfa',
-  'https://www.sabah.com.tr/rss/anasayfa.xml',
-  'https://www.milliyet.com.tr/rss/rssNew/anasayfaRss.xml',
-  'https://www.ntv.com.tr/son-dakika.rss',
-  'https://www.cnnturk.com/feed/rss/main/news',
-  'https://www.haberturk.com/rss',
-  'https://www.trthaber.com/sondakika.rss',
-  'https://www.yenisafak.com/rss',
-  'https://www.aa.com.tr/tr/rss/default?cat=guncel'
+const RSS_FEEDS = [
+  { url: 'https://www.hurriyet.com.tr/rss/anasayfa' },
+  { url: 'https://www.sabah.com.tr/rss/anasayfa.xml' },
+  { url: 'https://www.milliyet.com.tr/rss/rssNew/anasayfaRss.xml' },
+  { url: 'https://www.ntv.com.tr/son-dakika.rss' },
+  { url: 'https://www.cnnturk.com/feed/rss/main/news' },
+  { url: 'https://www.haberturk.com/rss' },
+  { url: 'https://www.trthaber.com/sondakika.rss' },
+  { url: 'https://www.yenisafak.com/rss' },
+  { url: 'https://www.aa.com.tr/tr/rss/default?cat=guncel' },
+  { url: 'https://www.hurriyet.com.tr/rss/spor', category: 'spor' },
+  { url: 'https://www.milliyet.com.tr/rss/rssNew/sporRss.xml', category: 'spor' },
+  { url: 'https://www.sabah.com.tr/rss/spor.xml', category: 'spor' },
+  { url: 'https://www.aa.com.tr/tr/rss/default?cat=spor', category: 'spor' }
 ];
 
 if (process.env.EXTRA_RSS_URLS) {
@@ -33,7 +37,7 @@ if (process.env.EXTRA_RSS_URLS) {
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean)
-    .forEach((u) => RSS_URLS.push(u));
+    .forEach((u) => RSS_FEEDS.push({ url: u }));
 }
 
 const rssParser = new Parser({
@@ -258,6 +262,77 @@ function ensureSahaNewsColumns() {
   if (!cols.includes('published_at')) {
     db.exec('ALTER TABLE news ADD COLUMN published_at TEXT');
   }
+  if (!cols.includes('category_slug')) {
+    db.exec('ALTER TABLE news ADD COLUMN category_slug TEXT');
+  }
+}
+
+function looksLikeSports(title, source, link) {
+  const blob = `${title || ''} ${source || ''}`.toLocaleLowerCase('tr-TR');
+  if (
+    /spor|futbol|basketbol|basket|galatasaray|fenerbah|beşiktaş|besiktas|trabzonspor|süper lig|super lig|voleybol|tenis|\bnba\b|uefa|hakem|transfer/.test(
+      blob
+    )
+  ) {
+    return true;
+  }
+  return /\/spor|sporarena|ntvspor|fanatik/i.test(String(link || ''));
+}
+
+function inferCategorySlug(title, source, feedCategory) {
+  const forced = feedCategory ? String(feedCategory).trim().toLowerCase() : '';
+  if (forced && forced !== 'spor') return forced;
+  if (forced === 'spor' && looksLikeSports(title, source, '')) return 'spor';
+  const blob = `${title || ''} ${source || ''}`.toLocaleLowerCase('tr-TR');
+  if (
+    /spor|futbol|basketbol|basket|galatasaray|fenerbah|beşiktaş|besiktas|trabzonspor|süper lig|super lig|voleybol|tenis|\bnba\b|uefa/.test(
+      blob
+    )
+  ) {
+    return 'spor';
+  }
+  if (/ekonomi|borsa|dolar|euro|altın|altin|faiz|enflasyon/.test(blob)) {
+    return 'ekonomi';
+  }
+  if (/dünya|dunya|ukrayna|rusya|trump|netanyahu/.test(blob)) {
+    return 'dunya';
+  }
+  if (/teknoloji|yapay zeka|yazılım|yazilim/.test(blob)) {
+    return 'teknoloji';
+  }
+  return 'gundem';
+}
+
+function repairMistaggedSports() {
+  const rows = db
+    .prepare(
+      `SELECT id, title, source, link FROM news WHERE category_slug = 'spor'`
+    )
+    .all();
+  const upd = db.prepare(`UPDATE news SET category_slug = ? WHERE id = ?`);
+  let fixed = 0;
+  for (const row of rows) {
+    if (looksLikeSports(row.title, row.source, row.link)) continue;
+    upd.run(inferCategorySlug(row.title, row.source, null), row.id);
+    fixed += 1;
+  }
+  if (fixed) console.log(`[haberCek] Spor etiketi düzeltildi: ${fixed}`);
+}
+
+function backfillCategories() {
+  const rows = db
+    .prepare(
+      `SELECT id, title, source FROM news
+       WHERE category_slug IS NULL OR trim(category_slug) = ''`
+    )
+    .all();
+  const upd = db.prepare(`UPDATE news SET category_slug = ? WHERE id = ?`);
+  for (const row of rows) {
+    upd.run(inferCategorySlug(row.title, row.source, null), row.id);
+  }
+  if (rows.length) {
+    console.log(`[haberCek] Kategori atandı: ${rows.length} haber`);
+  }
 }
 
 function slugFromTitle(title) {
@@ -293,28 +368,34 @@ async function haberCek() {
 
   try {
     ensureSahaNewsColumns();
+    backfillCategories();
+    repairMistaggedSports();
 
     const insert = db.prepare(`
       INSERT INTO news (
         title, content, summary, image_url, image, date, source, link,
-        published_at, slug, tags, is_published, created_at
+        published_at, slug, tags, is_published, created_at, category_slug
       ) VALUES (
         @title, @content, @summary, @image_url, @image, @date, @source, @link,
-        @published_at, @slug, '[]', 1, datetime('now')
+        @published_at, @slug, '[]', 1, datetime('now'), @category_slug
       )
     `);
 
     const existsLink = db.prepare(
-      `SELECT id, image_url, image FROM news WHERE link = ? LIMIT 1`
+      `SELECT id, image_url, image, category_slug FROM news WHERE link = ? LIMIT 1`
     );
     const existsTitle = db.prepare(
-      `SELECT id, image_url, image FROM news WHERE title = ? LIMIT 1`
+      `SELECT id, image_url, image, category_slug FROM news WHERE title = ? LIMIT 1`
     );
     const updateImage = db.prepare(
       `UPDATE news SET image_url = ?, image = ? WHERE id = ?`
     );
+    const updateCategory = db.prepare(
+      `UPDATE news SET category_slug = ? WHERE id = ?`
+    );
 
-    for (const feedUrl of RSS_URLS) {
+    for (const feedDef of RSS_FEEDS) {
+      const feedUrl = feedDef.url;
       try {
         // eslint-disable-next-line no-await-in-loop
         const feed = await rssParser.parseURL(feedUrl);
@@ -327,8 +408,27 @@ async function haberCek() {
           const row = await rssItemToRow(item, feedUrl);
           if (!row) continue;
 
+          let categorySlug = inferCategorySlug(
+            row.title,
+            row.source,
+            feedDef.category
+          );
+          if (
+            feedDef.category === 'spor' &&
+            looksLikeSports(row.title, row.source, row.link)
+          ) {
+            categorySlug = 'spor';
+          }
+          row.category_slug = categorySlug;
+
           const byLink = existsLink.get(row.link);
           if (byLink) {
+            if (
+              feedDef.category &&
+              byLink.category_slug !== categorySlug
+            ) {
+              updateCategory.run(categorySlug, byLink.id);
+            }
             const hasImg =
               (byLink.image_url && String(byLink.image_url).trim()) ||
               (byLink.image && String(byLink.image).trim());
@@ -349,6 +449,9 @@ async function haberCek() {
 
           const byTitle = existsTitle.get(row.title);
           if (byTitle) {
+            if (feedDef.category && byTitle.category_slug !== categorySlug) {
+              updateCategory.run(categorySlug, byTitle.id);
+            }
             const hasImg =
               (byTitle.image_url && String(byTitle.image_url).trim()) ||
               (byTitle.image && String(byTitle.image).trim());
@@ -376,7 +479,8 @@ async function haberCek() {
               published_at: row.published_at,
               source: row.source,
               link: row.link,
-              slug: slugFromTitle(row.title)
+              slug: slugFromTitle(row.title),
+              category_slug: row.category_slug
             });
             added += 1;
           } catch (e) {
@@ -426,5 +530,6 @@ module.exports = {
   syncAllFeeds: haberCek,
   backfillMissingImages,
   extractRssImage,
-  RSS_URLS
+  RSS_FEEDS,
+  RSS_URLS: RSS_FEEDS.map((f) => f.url)
 };

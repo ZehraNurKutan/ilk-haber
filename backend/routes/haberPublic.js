@@ -33,6 +33,10 @@ function ensureReadableDb() {
     err.statusCode = 503;
     throw err;
   }
+  const cols = db.prepare('PRAGMA table_info(news)').all().map((c) => c.name);
+  if (!cols.includes('category_slug')) {
+    db.exec('ALTER TABLE news ADD COLUMN category_slug TEXT');
+  }
 }
 
 function wantsJson(req) {
@@ -46,6 +50,7 @@ function mapRow(row) {
   if (!row) return null;
   const img = row.image_url || row.image || row.cover_image || '';
   const tarih = row.date || row.published_at || row.created_at || null;
+  const categorySlug = row.category_slug || '';
   return {
     id: row.id,
     title: row.title || '',
@@ -55,6 +60,8 @@ function mapRow(row) {
     image: img,
     source: row.source || row.source_name || '',
     source_name: row.source || row.source_name || '',
+    category_slug: categorySlug,
+    category: categorySlug,
     date: tarih,
     published_at: tarih,
     link: row.link || row.original_url || null,
@@ -111,18 +118,28 @@ router.get('/haber', (req, res) => {
   try {
     ensureReadableDb();
     const limit = Math.min(200, Math.max(1, parseInt(req.query.limit, 10) || 50));
+    const category = String(req.query.category || '')
+      .trim()
+      .toLowerCase();
+    const params = [];
+    let where = 'WHERE COALESCE(is_published, 1) = 1';
+    if (category) {
+      where += ' AND lower(COALESCE(category_slug, \'\')) = ?';
+      params.push(category);
+    }
+    params.push(limit);
     const rows = db
       .prepare(
         `
         SELECT id, title, content, summary, image_url, image, date,
-               source, link, created_at, published_at, slug
+               source, link, created_at, published_at, slug, category_slug
         FROM news
-        WHERE COALESCE(is_published, 1) = 1
+        ${where}
         ORDER BY datetime(COALESCE(date, published_at, created_at)) DESC
         LIMIT ?
       `
       )
-      .all(limit);
+      .all(...params);
 
     res.json({
       success: true,

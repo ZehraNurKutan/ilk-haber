@@ -1759,3 +1759,98 @@ a.slide-read-more.ah-read-more {
     transform: rotate(360deg);
   }
 }
+
+/* Menüden açılan kategori listesi */
+.ah-cat-count {
+  margin-left: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #6b7280;
+  white-space: nowrap;
+}
+.ah-cat-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.ah-cat-row {
+  position: relative;
+  background: var(--ah-card, #fff);
+  border: 1px solid var(--ah-line, #e5e7eb);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.ah-cat-row > a.news-card-link.ah-cat-row-link {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 10px 0;
+  color: inherit;
+  text-decoration: none;
+}
+.ah-cat-row-img {
+  flex: 0 0 120px;
+  width: 120px;
+  height: 80px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #f3f4f6;
+}
+.ah-cat-row-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.ah-cat-row-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ah-cat-row-title {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ah-cat-row-link:hover .ah-cat-row-title {
+  color: var(--ah-primary, #cc0000);
+}
+.ah-cat-row-meta {
+  font-size: 11px;
+  color: #6b7280;
+}
+.ah-cat-row .ai-ozet-wrap {
+  margin-top: 0;
+  padding: 0 10px 10px 142px;
+}
+.ah-cat-row .ai-btn {
+  margin-top: 4px;
+  transform: scale(0.85);
+  transform-origin: left center;
+}
+@media (max-width: 900px) {
+  .ah-cat-list {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+}
+@media (max-width: 480px) {
+  .ah-cat-row-img {
+    flex-basis: 96px;
+    width: 96px;
+    height: 68px;
+  }
+  .ah-cat-row-title {
+    font-size: 13px;
+  }
+  .ah-cat-row .ai-ozet-wrap {
+    padding-left: 118px;
+  }
+}
