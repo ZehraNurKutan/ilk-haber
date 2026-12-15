@@ -2,6 +2,15 @@
   "cleanUrls": false,
   "rewrites": [
     { "source": "/", "destination": "/index.html" },
-    { "source": "/haber/:id", "destination": "/haber-detay.html" }
+    { "source": "/haber/:id", "destination": "/haber-detay.html" },
+    { "source": "/admin", "destination": "/admin/login.html" },
+    { "source": "/admin/login", "destination": "/admin/login.html" },
+    { "source": "/admin/dashboard", "destination": "/admin/dashboard.html" },
+    { "source": "/admin/haberler", "destination": "/admin/haberler.html" },
+    { "source": "/admin/haber-ekle", "destination": "/admin/haber-ekle.html" },
+    { "source": "/admin/kategoriler", "destination": "/admin/kategoriler.html" },
+    { "source": "/admin/yorumlar", "destination": "/admin/yorumlar.html" },
+    { "source": "/admin/kullanicilar", "destination": "/admin/kullanicilar.html" },
+    { "source": "/admin/ayarlar", "destination": "/admin/ayarlar.html" }
   ]
 }
