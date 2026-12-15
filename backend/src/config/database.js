@@ -187,6 +187,34 @@ async function seedDefaults() {
     console.log('[seed] Varsayılan admin: admin@example.com / Admin123!');
   }
 
+  const envEmail = process.env.ADMIN_EMAIL
+    ? String(process.env.ADMIN_EMAIL).trim().toLowerCase()
+    : '';
+  const envPass = process.env.ADMIN_SIFRE ? String(process.env.ADMIN_SIFRE) : '';
+  if (envEmail && envPass && envEmail.includes('@')) {
+    const existingEnv = await getBare(
+      'SELECT id FROM users WHERE lower(email) = ?',
+      envEmail
+    );
+    if (!existingEnv) {
+      let username =
+        envEmail.split('@')[0].replace(/[^a-z0-9_]/gi, '') || 'yonetici';
+      const taken = await getBare(
+        'SELECT id FROM users WHERE username = ?',
+        username
+      );
+      if (taken) username += '2';
+      const hash = bcrypt.hashSync(envPass, 12);
+      await runBare(
+        `INSERT INTO users (username, email, password, role) VALUES (?, ?, ?, 'admin')`,
+        username,
+        envEmail,
+        hash
+      );
+      console.log('[seed] .env admin hesabı oluşturuldu:', envEmail);
+    }
+  }
+
   const catRow = await getBare('SELECT COUNT(*) AS c FROM categories');
   if (catRow.c === 0) {
     await runBare(
