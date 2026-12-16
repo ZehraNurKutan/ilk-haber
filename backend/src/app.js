@@ -17,6 +17,7 @@ const adminRoutes = require('./routes/admin.routes');
 const aiRoutes = require('./routes/ai.routes');
 const ozetRouter = require('../routes/ozet');
 const tobiRouter = require('../routes/tobi');
+const contactRoutes = require('./routes/contact.routes');
 const {
   errorHandler,
   notFound
@@ -156,6 +157,7 @@ app.use('/api/news', newsRoutes);
 app.use('/api/categories', categoriesRoutes);
 app.use('/api/tags', tagsRoutes);
 app.use('/api/comments', commentsRoutes);
+app.use('/api/contact', contactRoutes);
 /** Misafir yorum gönderimi (POST) + admin/editör moderasyonu */
 app.use('/api/yorumlar', yorumlarRoutes);
 app.use('/api/upload', uploadRoutes);

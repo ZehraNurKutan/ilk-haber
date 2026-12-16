@@ -706,6 +706,28 @@
             </table>
           </div>
         </div>
+
+        <div class="tablo-kart" style="margin-top:16px">
+          <div class="tablo-header">
+            <h3>✉️ İletişim mesajları</h3>
+            <span id="mesaj-sayi" class="hint" style="margin:0;font-size:13px;color:var(--muted)"></span>
+          </div>
+          <div style="overflow-x: auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Mesaj</th>
+                  <th>Gönderen</th>
+                  <th>Tarih</th>
+                  <th>İşlem</th>
+                </tr>
+              </thead>
+              <tbody id="mesaj-tablo">
+                <tr><td colspan="4" class="yukleniyor">Yükleniyor…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
       <section id="sayfa-kullanicilar" class="sayfa" aria-label="Kullanıcılar">
@@ -1068,11 +1090,39 @@
     tb.innerHTML =
       '<tr><td colspan="6" class="yukleniyor">Yükleniyor…</td></tr>';
     try {
-      var r = await fetch(API + '/yorumlar', {
-        headers: authHeaders(false)
+      var paket = await Promise.all([
+        fetch(API + '/yorumlar', { headers: authHeaders(false) })
+          .then(unwrap)
+          .catch(function () { return []; }),
+        fetch(API + '/comments/admin/list', { headers: authHeaders(false) })
+          .then(unwrap)
+          .catch(function () { return []; })
+      ]);
+      var misafir = Array.isArray(paket[0]) ? paket[0] : [];
+      var uyeler = Array.isArray(paket[1]) ? paket[1] : [];
+      tumYorumlar = misafir
+        .map(function (y) {
+          return Object.assign({}, y, { kaynak: 'yorumlar' });
+        })
+        .concat(
+          uyeler.map(function (c) {
+            return {
+              id: c.id,
+              kaynak: 'comments',
+              yorum: c.content || '',
+              ad: c.author_username || 'Kullanıcı',
+              email: '',
+              haber_baslik: c.news_title || '',
+              haber_id: c.news_id,
+              durum: c.status || 'pending',
+              created_at: c.created_at
+            };
+          })
+        );
+      tumYorumlar.sort(function (a, b) {
+        return new Date(b.created_at || 0) - new Date(a.created_at || 0);
       });
-      tumYorumlar = await unwrap(r);
-      if (!Array.isArray(tumYorumlar)) tumYorumlar = [];
+      mesajlariYukle();
       var bekleyen = tumYorumlar.filter(function (y) {
         return yorumNormalizeDurum(y) === 'bekliyor';
       }).length;
@@ -1151,14 +1201,20 @@
           if (d === 'bekliyor') {
             islem +=
               '<button type="button" class="aksiyon-btn" onclick="yorumDurum(' +
+              yorumKaynakArg(y) +
+              ',' +
               String(y.id) +
               ',\'onaylandi\')">✅</button>' +
               '<button type="button" class="aksiyon-btn sil-btn" onclick="yorumDurum(' +
+              yorumKaynakArg(y) +
+              ',' +
               String(y.id) +
               ',\'reddedildi\')">❌</button>';
           }
           islem +=
             '<button type="button" class="aksiyon-btn sil-btn" onclick="yorumSil(' +
+            yorumKaynakArg(y) +
+            ',' +
             String(y.id) +
             ')">🗑</button>';
         } else {
@@ -1206,21 +1262,31 @@
     }
   };
 
-  window.yorumDurum = async function (id, durum) {
+  function yorumKaynakArg(y) {
+    return "'" + (y && y.kaynak === 'comments' ? 'comments' : 'yorumlar') + "'";
+  }
+
+  window.yorumDurum = async function (kaynak, id, durum) {
     if (!IS_EDIT) {
       showToast('Yetkiniz yok.', false);
       return;
     }
     try {
+      var url;
+      var body;
+      if (kaynak === 'comments') {
+        url = API + '/comments/' + encodeURIComponent(id) + '/status';
+        body = { status: durum === 'onaylandi' ? 'approved' : 'rejected' };
+      } else {
+        url = API + '/yorumlar/' + encodeURIComponent(id) + '/durum';
+        body = { durum: durum };
+      }
       await unwrap(
-        await fetch(
-          API + '/yorumlar/' + encodeURIComponent(id) + '/durum',
-          {
-            method: 'PUT',
-            headers: authHeaders(true),
-            body: JSON.stringify({ durum: durum })
-          }
-        )
+        await fetch(url, {
+          method: 'PUT',
+          headers: authHeaders(true),
+          body: JSON.stringify(body)
+        })
       );
       showToast('Durum güncellendi.', true);
       await yorumlariYukle();
@@ -1229,15 +1295,87 @@
     }
   };
 
-  window.yorumSil = async function (id) {
+  async function mesajlariYukle() {
+    var tb = document.getElementById('mesaj-tablo');
+    var sayi = document.getElementById('mesaj-sayi');
+    if (!tb) return;
+    tb.innerHTML = '<tr><td colspan="4" class="yukleniyor">Yükleniyor…</td></tr>';
+    try {
+      var rows = await unwrap(
+        await fetch(API + '/contact', { headers: authHeaders(false) })
+      );
+      if (!Array.isArray(rows)) rows = [];
+      if (sayi) sayi.textContent = rows.length + ' mesaj';
+      if (!rows.length) {
+        tb.innerHTML = '<tr><td colspan="4" class="yukleniyor">Mesaj bulunamadı</td></tr>';
+        return;
+      }
+      tb.innerHTML = rows
+        .map(function (m) {
+          var metin = String((m && m.message) || '').trim();
+          var kisa = metin.length > 240 ? metin.slice(0, 240) + '…' : metin;
+          var islem = IS_EDIT
+            ? '<button type="button" class="aksiyon-btn sil-btn" onclick="mesajSil(' +
+              String(m.id) +
+              ')">🗑</button>'
+            : '<span class="hint" style="font-size:.72rem">Yetki yok</span>';
+          return (
+            '<tr><td style="max-width:360px;white-space:pre-wrap">' +
+            escapeHtml(kisa) +
+            '</td><td>' +
+            escapeHtml((m && m.name) || '—') +
+            '<br><span style="color:var(--muted);font-size:11px">' +
+            escapeHtml((m && m.email) || '') +
+            '</span></td><td class="mono" style="font-size:12px">' +
+            escapeHtml(formatDate(m && m.created_at)) +
+            '</td><td>' +
+            islem +
+            '</td></tr>'
+          );
+        })
+        .join('');
+    } catch (e) {
+      if (sayi) sayi.textContent = '';
+      tb.innerHTML =
+        '<tr><td colspan="4" class="yukleniyor">Yüklenemedi — ' +
+        escapeHtml((e && e.message) || String(e)) +
+        '</td></tr>';
+    }
+  }
+
+  window.mesajSil = async function (id) {
+    if (!IS_EDIT) {
+      showToast('Yetkiniz yok.', false);
+      return;
+    }
+    if (!confirm('Bu mesajı silmek istediğinize emin misiniz?')) return;
+    try {
+      await unwrap(
+        await fetch(API + '/contact/' + encodeURIComponent(id), {
+          method: 'DELETE',
+          headers: authHeaders(false)
+        })
+      );
+      showToast('Mesaj silindi.', true);
+      await mesajlariYukle();
+    } catch (err) {
+      showToast((err && err.message) || String(err), false);
+    }
+  };
+
+  window.yorumSil = async function (kaynak, id) {
     if (!IS_EDIT) {
       showToast('Yetkiniz yok.', false);
       return;
     }
     if (!confirm('Bu yorumu silmek istediğinize emin misiniz?')) return;
     try {
+      var url =
+        kaynak === 'comments'
+          ? API + '/comments/' + encodeURIComponent(id)
+          : API + '/yorumlar/' + encodeURIComponent(id);
       await unwrap(
-        await fetch(API + '/yorumlar/' + encodeURIComponent(id), {
+        await fetch(url, {
           method: 'DELETE',
           headers: authHeaders(false)
         })
